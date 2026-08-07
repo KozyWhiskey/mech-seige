@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+*.log
+data/*.db
+.vite/
+coverage/
+screenshots/

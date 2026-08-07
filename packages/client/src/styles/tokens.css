@@ -1,0 +1,142 @@
+/* ==========================================================================
+   MECH SIEGE — Design tokens
+   Direction: "Field Terminal". The interface is the mech's own diagnostic
+   console: gunmetal plate, stencilled labels, amber warning accents, hazard
+   chevrons. Notched corners, hairline bevels, monospace for anything numeric.
+   ========================================================================== */
+
+:root {
+  /* Width of the in-match right sidebar. The battlefield canvas is inset by
+     this, so the camera's whole-map fit is computed against the area the
+     player can actually see rather than the full window. */
+  --match-side-w: 300px;
+
+  /* --- Surfaces (dark gunmetal stack, cool-shifted) --------------------- */
+  --void: #07080a;
+  --hull: #0e1116;
+  --plate: #151a21;
+  --plate-hi: #1d232c;
+  --plate-lift: #262e39;
+  --rivet: #313b48;
+  --rivet-soft: #232b35;
+
+  /* --- Ink -------------------------------------------------------------- */
+  --ink: #dfe6ee;
+  --ink-2: #93a1b3;
+  --ink-3: #6b7889;
+  --ink-dim: #4d5866;
+
+  /* --- Signal colours ---------------------------------------------------- */
+  --amber: #ffa12b; /* primary accent — warning stencil, active state */
+  --amber-deep: #c46f00;
+  --ember: #ff5a1f; /* heat, elevated */
+  --alert: #ff3344; /* critical, destroyed, errors */
+  --coolant: #3fd8c8; /* nominal, ready, confirm */
+  --ion: #6fa8ff; /* info, team 2, enemy tag */
+  --violet: #9d7bff; /* team 4 */
+
+  /* --- Semantic ---------------------------------------------------------- */
+  --accent: var(--amber);
+  --ok: var(--coolant);
+  --warn: var(--ember);
+  --bad: var(--alert);
+
+  /* Heat bands (GDD §4.3) */
+  --heat-nominal: var(--coolant);
+  --heat-elevated: var(--amber);
+  --heat-critical: var(--ember);
+  --heat-overload: var(--alert);
+
+  /* Mech sections */
+  --sec-legs: #7fb7ff;
+  --sec-torso: #ffc44d;
+  --sec-arms: #b9a0ff;
+
+  /* Weapon families */
+  --fam-ballistic: #ffb44d;
+  --fam-energy: #5fd7ff;
+  --fam-missile: #ff7a5c;
+  --fam-utility: #7be2b0;
+
+  /* Teams */
+  --team-1: var(--amber);
+  --team-2: var(--ion);
+  --team-3: var(--coolant);
+  --team-4: var(--violet);
+
+  /* --- Type -------------------------------------------------------------- */
+  --f-display: 'Saira Condensed', 'Oswald', 'Arial Narrow', 'Haettenschweiler',
+    system-ui, sans-serif;
+  --f-body: 'Barlow', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-data: 'Azeret Mono', 'JetBrains Mono', 'Cascadia Mono', ui-monospace,
+    Consolas, 'Courier New', monospace;
+
+  --t-xs: 0.6875rem; /* 11 */
+  --t-sm: 0.8125rem; /* 13 */
+  --t-md: 0.9375rem; /* 15 */
+  --t-lg: 1.125rem; /* 18 */
+  --t-xl: 1.5rem; /* 24 */
+  --t-2xl: 2.125rem; /* 34 */
+  --t-3xl: 3rem; /* 48 */
+  --t-4xl: 4.25rem; /* 68 */
+
+  --track-stencil: 0.22em;
+  --track-display: 0.02em;
+
+  /* --- Space ------------------------------------------------------------- */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  /* --- Structure --------------------------------------------------------- */
+  --notch: 12px; /* corner cut on plates — the core shape motif */
+  --notch-sm: 7px;
+  --hairline: 1px solid var(--rivet-soft);
+  --edge: 1px solid var(--rivet);
+
+  --shadow-plate: 0 2px 0 rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+  --shadow-lift: 0 0 0 1px rgba(255, 161, 43, 0.16), 0 24px 60px -24px rgba(0, 0, 0, 1);
+  --glow-amber: 0 0 20px -4px rgba(255, 161, 43, 0.55);
+  --glow-alert: 0 0 24px -4px rgba(255, 51, 68, 0.6);
+
+  --dur-fast: 110ms;
+  --dur: 200ms;
+  --dur-slow: 420ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  --z-hud: 20;
+  --z-overlay: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  color-scheme: dark;
+}
+
+/* Colourblind-safe palette: drops the red/green opposition in favour of
+   blue↔orange, which survives all three common deficiencies. Shapes and
+   labels carry the meaning regardless; this only widens the margin. */
+:root[data-palette='safe'] {
+  --coolant: #52c5ff;
+  --alert: #ff9d00;
+  --ember: #ffd24a;
+  --amber: #ffe08a;
+  --ion: #8fd3ff;
+  --heat-nominal: #52c5ff;
+  --heat-elevated: #ffe08a;
+  --heat-critical: #ffab3d;
+  --heat-overload: #ff6a00;
+  --sec-legs: #52c5ff;
+  --sec-torso: #ffe08a;
+  --sec-arms: #cfd6e2;
+  --fam-ballistic: #ffd24a;
+  --fam-energy: #52c5ff;
+  --fam-missile: #ff9d00;
+  --fam-utility: #cfd6e2;
+  --team-2: #52c5ff;
+  --team-3: #cfd6e2;
+}

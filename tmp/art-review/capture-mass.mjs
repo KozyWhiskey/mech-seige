@@ -1,0 +1,58 @@
+﻿import { chromium } from 'playwright';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const outDir = dirname(fileURLToPath(import.meta.url));
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+page.setDefaultTimeout(15000);
+const callsign = 'RW' + Date.now().toString(36).slice(-6);
+await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+await page.getByRole('tab', { name: /Play as guest/i }).click();
+await page.locator('input').first().fill(callsign);
+await page.getByRole('button', { name: /Drop in now/i }).click();
+await page.waitForTimeout(1800);
+await page.locator('button.chassis-card').nth(1).click();
+await page.getByRole('button', { name: /Take the/i }).click();
+await page.locator('input').last().fill('MASS');
+await page.getByRole('button', { name: /Register unit/i }).click();
+await page.getByRole('button', { name: /Skip the tutorial/i }).click();
+await page.getByRole('button', { name: /Skip to hangar/i }).click();
+await page.waitForTimeout(800);
+await page.getByRole('button', { name: /hangar bay|Open hangar|Fabrication/i }).first().click();
+await page.waitForTimeout(900);
+const hardpoints = page.locator('button.hardpoint-row');
+async function equipSlot(i, name) {
+  const hp = hardpoints.nth(i);
+  const clear = hp.locator('.linkbtn', { hasText: /Clear/i });
+  if (await clear.count()) await clear.click().catch(() => {});
+  await hp.click();
+  await page.locator('button.weapon-row').filter({ hasText: name }).first().click();
+  await page.waitForTimeout(150);
+}
+await equipSlot(0, 'AC/5 Autocannon');
+await equipSlot(1, 'Thumper Mortar');
+await equipSlot(2, 'LRM-8 Swarm');
+await page.getByRole('button', { name: /^Cancel$/i }).click({ timeout: 800 }).catch(() => {});
+await page.keyboard.press('Escape').catch(() => {});
+await page.waitForTimeout(300);
+await page.screenshot({ path: join(outDir, 'rq-loadout-mass.png'), clip: { x: 0, y: 0, width: 1400, height: 900 } });
+console.log('loadout ok');
+await page.getByRole('button', { name: /^Back$/i }).click({ force: true }).catch(() => {});
+await page.waitForTimeout(600);
+await page.screenshot({ path: join(outDir, 'rq-hangar-mass.png'), clip: { x: 0, y: 0, width: 1400, height: 900 } });
+console.log('hangar ok');
+await page.locator('button.cmdbar__link').filter({ hasText: /^Play$/ }).click({ force: true });
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: /Deploy/i }).last().click();
+await page.waitForTimeout(4500);
+await page.screenshot({ path: join(outDir, 'rq-match-mass.png'), clip: { x: 0, y: 0, width: 1100, height: 800 } });
+console.log('match ok');
+const box = await page.locator('canvas').last().boundingBox();
+if (box) {
+  await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.38);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(2200);
+  await page.screenshot({ path: join(outDir, 'rq-shots-mass.png'), clip: { x: 0, y: 0, width: 1100, height: 800 } });
+  console.log('shots ok');
+}
+await browser.close();

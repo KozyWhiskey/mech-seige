@@ -1,0 +1,230 @@
+/* ==========================================================================
+   Reset + document shell
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: var(--t-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--amber);
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--void);
+}
+
+/* --- Scrollbars: thin, mechanical ---------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rivet) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.35);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--rivet);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--amber-deep);
+  background-clip: content-box;
+}
+
+/* --- Focus: a bright bracket, never a browser default -------------------- */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* --- The ambient plate: a faint industrial grid + vignette ---------------- */
+.app-root {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 161, 43, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--hull), var(--void) 70%);
+}
+
+.app-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  /* Sized so the fade never fully bottoms out to transparent before the
+     viewport edge — on tall/short viewports alike the grid should read as
+     covering the page, not cutting off partway down into flat black. */
+  mask-image: radial-gradient(160% 160% at 50% 0%, #000 45%, rgba(0, 0, 0, 0.35) 130%);
+  -webkit-mask-image: radial-gradient(160% 160% at 50% 0%, #000 45%, rgba(0, 0, 0, 0.35) 130%);
+}
+
+/* Scanlines. Deliberately at the edge of perception — this is texture, not
+   an effect. Suppressed entirely under reduced-motion + on the match canvas. */
+.app-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.35;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.16) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+}
+
+.app-root[data-scanlines='off']::after {
+  display: none;
+}
+
+.app-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Utility -------------------------------------------------------------- */
+.u-mono {
+  font-family: var(--f-data);
+  font-variant-numeric: tabular-nums;
+}
+.u-stencil {
+  font-family: var(--f-display);
+  text-transform: uppercase;
+  letter-spacing: var(--track-stencil);
+  font-weight: 600;
+}
+.u-dim {
+  color: var(--ink-2);
+}
+.u-tiny {
+  font-size: var(--t-xs);
+}
+.u-right {
+  text-align: right;
+}
+.u-center {
+  text-align: center;
+}
+.u-nowrap {
+  white-space: nowrap;
+}
+.u-grow {
+  flex: 1;
+  min-width: 0;
+}
+.u-scroll {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s4);
+  top: -100px;
+  z-index: 999;
+  background: var(--amber);
+  color: var(--void);
+  padding: var(--s2) var(--s4);
+  font-family: var(--f-display);
+  text-transform: uppercase;
+  letter-spacing: var(--track-stencil);
+}
+.skip-link:focus {
+  top: var(--s4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .app-root::after {
+    display: none;
+  }
+}
