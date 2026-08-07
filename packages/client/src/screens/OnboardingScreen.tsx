@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Button, Chip, Eyebrow, Hazard, Modal, Plate } from './_ui/kit';
 import { TextField } from './_ui/fields';
-import { MechSilhouette, SlotBadge } from './_ui/mech';
+import { SlotBadge } from './_ui/mech';
+import { HangarMechArt } from './_ui/HangarMechArt';
 
 type Step = 'chassis' | 'name' | 'tutorial';
 
@@ -76,7 +77,7 @@ export function OnboardingScreen() {
                 onClick={() => setChassisId(c.id)}
               >
                 <div className="chassis-card__art">
-                  <MechSilhouette chassis={c} size={150} heat={0} weaponsTable={content?.weapons} />
+                  <HangarMechArt chassis={c} size={150} heat={0} weaponsTable={content?.weapons} />
                 </div>
                 <div className="chassis-card__body">
                   <h3 className="chassis-card__name">{c.name}</h3>
@@ -109,7 +110,7 @@ export function OnboardingScreen() {
           <Plate index="REG" title="Unit registry" bracketed>
             <div className="onboard__namegrid">
               <div className="onboard__nameart">
-                <MechSilhouette chassis={selected} size={230} heat={22} weaponsTable={content?.weapons} />
+                <HangarMechArt chassis={selected} size={230} heat={22} weaponsTable={content?.weapons} />
               </div>
               <div className="stack">
                 <p className="onboard__lede" style={{ margin: 0 }}>
