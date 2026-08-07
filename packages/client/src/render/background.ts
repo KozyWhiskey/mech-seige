@@ -118,28 +118,39 @@ export class Background {
   }
 
   private redrawRidges(): void {
-    // Flat industrial silhouettes — chunky steps, no detailed trees/cities.
+    // Industrial ridge silhouette — ash hills + chimney / gantry stacks like battle-tiny.
     for (let layer = 0; layer < this.ridges.length; layer++) {
       this.seed = 20260804 + layer * 7919;
       const g = this.ridges[layer];
-      const baseY = this.h * (0.58 + layer * 0.08);
-      const amp = this.h * (0.10 - layer * 0.022);
-      const step = 36 + layer * 18;
+      const baseY = this.h * (0.52 + layer * 0.09);
+      const amp = this.h * (0.11 - layer * 0.02);
+      const step = 28 + layer * 14;
       const span = this.w * 2.4;
 
       g.clear();
       g.moveTo(-this.w * 0.7, this.h + 40);
       let y = baseY;
       for (let x = -this.w * 0.7; x <= span; x += step) {
-        // Quantize ridge height to chunky plateaus (pixel-strata cousin).
-        y += (this.rand() - 0.5) * amp * 0.85;
-        y = Math.max(baseY - amp, Math.min(baseY + amp * 0.5, y));
-        const q = Math.round(y / 6) * 6;
-        g.lineTo(x, q);
+        y += (this.rand() - 0.5) * amp * 0.9;
+        y = Math.max(baseY - amp, Math.min(baseY + amp * 0.45, y));
+        const q = Math.round(y / 5) * 5;
+        // Occasional foundry stack / bunker block punched into the ridge.
+        if (((x / step) | 0) % (7 + layer) === 0) {
+          const stackH = amp * (0.55 + this.rand() * 0.7);
+          const stackW = step * (0.35 + this.rand() * 0.35);
+          g.lineTo(x, q);
+          g.lineTo(x, q - stackH);
+          g.lineTo(x + stackW, q - stackH);
+          g.lineTo(x + stackW, q - stackH * 0.35);
+          g.lineTo(x + stackW + step * 0.25, q - stackH * 0.35);
+          g.lineTo(x + stackW + step * 0.25, q);
+        } else {
+          g.lineTo(x, q);
+        }
       }
       g.lineTo(span, this.h + 40);
       g.closePath();
-      g.fill({ color: SKY.ridges[layer], alpha: 0.62 + layer * 0.14 });
+      g.fill({ color: SKY.ridges[layer], alpha: 0.7 + layer * 0.12 });
     }
   }
 

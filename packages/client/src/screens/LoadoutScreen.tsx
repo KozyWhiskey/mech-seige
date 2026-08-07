@@ -4,18 +4,21 @@ import { useLoadoutMath } from '../hooks/useLoadoutMath';
 import { Screen } from './_ui/Chrome';
 import { Banner, Button, Chip, EmptyState, Eyebrow, KV, Modal, Plate, Readout } from './_ui/kit';
 import { TextField } from './_ui/fields';
-import { FamilyBadge, MechSilhouette, SlotBadge } from './_ui/mech';
+import { FamilyBadge, SlotBadge } from './_ui/mech';
+import { HangarMechArt } from './_ui/HangarMechArt';
 import type { ChassisDef, WeaponDef } from '@mech/sim';
 
 const STAT_ROWS: [string, (c: ChassisDef) => string][] = [
   ['Armor', (c) => String(c.armor)],
-  ['Move budget', (c) => String(c.moveBudget)],
-  ['Heatsink', (c) => `${c.heatsink}/turn`],
-  ['Max slope', (c) => `${c.maxSlopeDegrees}°`],
-  ['Jump power', (c) => (c.jumpPower > 0 ? String(c.jumpPower) : '—')],
-  ['Deploy stance', (c) => (c.canDeploy ? `+${Math.round(c.deployDamageBonus * 100)}% dmg` : '—')],
+  ['Move', (c) => String(c.moveBudget)],
+  ['Heatsink', (c) => `${c.heatsink}/t`],
+  ['Jump', (c) => (c.jumpPower > 0 ? String(c.jumpPower) : '—')],
 ];
 
+/**
+ * Neo Foundry loadout — split composition matching the mock:
+ * left: mech with modular hardpoints; right: thick-border weapon card grid.
+ */
 export function LoadoutScreen() {
   const content = useStore((s) => s.content);
   const profile = useStore((s) => s.profile);
@@ -40,10 +43,7 @@ export function LoadoutScreen() {
   const [family, setFamily] = useState<'all' | WeaponDef['family']>('all');
 
   const chassisList = useMemo(() => (content ? Object.values(content.chassis) : []), [content]);
-  const unlockedChassis = useMemo(() => {
-    const set = new Set(profile?.unlocks.chassis ?? []);
-    return set;
-  }, [profile]);
+  const unlockedChassis = useMemo(() => new Set(profile?.unlocks.chassis ?? []), [profile]);
   const unlockedWeapons = useMemo(() => new Set(profile?.unlocks.weapons ?? []), [profile]);
 
   const weaponList = useMemo(() => {
@@ -104,10 +104,9 @@ export function LoadoutScreen() {
   }
 
   return (
-    <Screen eyebrow="Fabrication bay" title="Hangar bay" onBack={() => go('hangar')}>
-      <div className="loadout">
-        {/* ---- Presets ------------------------------------------------- */}
-        <Plate index="PB" title="Preset bays" className="loadout__presets">
+    <Screen eyebrow="Fabrication bay" title="Loadout" onBack={() => go('hangar')}>
+      <div className="nf-loadout">
+        <div className="nf-loadout__presets">
           <div className="presetrow">
             {presets.map((p) => (
               <button
@@ -132,7 +131,7 @@ export function LoadoutScreen() {
               </button>
             ))}
           </div>
-          <div className="row row--wrap" style={{ marginTop: 'var(--s3)' }}>
+          <div className="row row--wrap" style={{ marginTop: 'var(--s3)', gap: 'var(--s2)' }}>
             <Button variant="primary" onClick={openSave} disabled={presetsSaving}>
               {activePresetId ? 'Save changes' : 'Save as new preset'}
             </Button>
@@ -143,11 +142,11 @@ export function LoadoutScreen() {
             )}
             {presetsDirty && <Chip tone="amber">Unsaved changes</Chip>}
           </div>
-        </Plate>
+        </div>
 
-        {/* ---- Chassis comparison --------------------------------------- */}
-        <Plate index="CH" title="Chassis" className="loadout__chassis">
-          <div className="chassis-compare">
+        {/* Left: mech + hardpoints */}
+        <section className="nf-loadout__mech">
+          <div className="nf-loadout__chassis-row">
             {chassisList.map((c) => {
               const locked = !isChassisUnlocked(c.id);
               const active = c.id === draft.chassisId;
@@ -155,25 +154,91 @@ export function LoadoutScreen() {
                 <button
                   key={c.id}
                   type="button"
-                  className="chassis-col"
+                  className="nf-chassis-pill"
                   data-active={active}
                   data-locked={locked}
                   disabled={locked}
                   onClick={() => setChassis(c.id)}
                 >
-                  <MechSilhouette chassis={c} size={96} heat={0} weaponsTable={content?.weapons} />
-                  <span className="u-stencil">{c.name}</span>
-                  <span className="u-tiny u-dim">{c.className} · {c.tons}t</span>
-                  <div className="row" style={{ gap: 4, justifyContent: 'center' }}>
-                    {c.hardpoints.map((h, i) => (
-                      <SlotBadge key={i} size={h} />
-                    ))}
-                  </div>
-                  {locked && <Chip tone="bad">Locked</Chip>}
+                  {c.name}
                 </button>
               );
             })}
           </div>
+
+          <div className="nf-loadout__bay">
+            <HangarMechArt
+              chassis={build.chassis}
+              heat={Math.min(95, build.hottestHeat * 3)}
+              size={280}
+              weapons={build.slots.map((s) => s.weapon)}
+              weaponsTable={content?.weapons}
+            />
+          </div>
+
+          <Eyebrow>{build.chassis?.className ?? '—'}</Eyebrow>
+          <h2 className="nf-hangar__unit-name">{build.chassis?.name ?? 'No chassis'}</h2>
+
+          <div className="stack" style={{ marginTop: 'var(--s3)' }}>
+            {build.slots.map((slot) => (
+              <button
+                key={slot.index}
+                type="button"
+                className="hardpoint-row"
+                data-active={selected === slot.index}
+                onClick={() => setSelected(slot.index)}
+              >
+                <SlotBadge size={slot.slot} filled={!!slot.weapon} />
+                <span className="u-grow">
+                  {slot.weapon ? (
+                    <>
+                      <span className="hardpoint-row__name">{slot.weapon.name}</span>
+                      <FamilyBadge family={slot.weapon.family} />
+                    </>
+                  ) : (
+                    <span className="u-dim u-tiny">Empty — pick a weapon card</span>
+                  )}
+                </span>
+                {slot.weapon && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="linkbtn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      equip(slot.index, null);
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && equip(slot.index, null)}
+                  >
+                    Clear
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="nf-statblock" style={{ marginTop: 'var(--s4)' }}>
+            <Readout label="Alpha heat" value={build.alphaHeat} size="sm" tone={build.alphaHeat > 90 ? 'var(--alert)' : undefined} />
+            <Readout label="Alpha dmg" value={Math.round(build.alphaDamage)} size="sm" />
+            <Readout
+              label="Overload"
+              value={build.turnsToOverload === Infinity ? '∞' : build.turnsToOverload}
+              size="sm"
+              tone={build.turnsToOverload <= 4 ? 'var(--alert)' : undefined}
+            />
+            <Readout label="Ammo" value={build.hasUnlimitedAmmo ? `${build.totalAmmo}+∞` : build.totalAmmo} size="sm" />
+          </div>
+
+          {build.notes.length > 0 && (
+            <div className="stack stack--sm" style={{ marginTop: 'var(--s3)' }}>
+              {build.notes.map((n, i) => (
+                <Banner key={i} tone={n.tone === 'bad' ? 'error' : n.tone === 'warn' ? 'warn' : 'info'}>
+                  {n.text}
+                </Banner>
+              ))}
+            </div>
+          )}
+
           <table className="dtable" style={{ marginTop: 'var(--s4)' }}>
             <thead>
               <tr>
@@ -194,143 +259,61 @@ export function LoadoutScreen() {
               ))}
             </tbody>
           </table>
-        </Plate>
+        </section>
 
-        {/* ---- Hardpoints + summary -------------------------------------- */}
-        <Plate index="HP" title="Hardpoints" className="loadout__bay" bracketed>
-          <div className="baywrap">
-            <div className="bay">
-              <div className="bay__floor" aria-hidden="true" />
-              <MechSilhouette
-                chassis={build.chassis}
-                heat={Math.min(95, build.hottestHeat * 3)}
-                size={220}
-                weapons={build.slots.map((s) => s.weapon)}
-                weaponsTable={content?.weapons}
-              />
-            </div>
-            <div className="stack u-grow">
-              {build.slots.map((slot) => (
+        {/* Right: weapon card grid */}
+        <section className="nf-loadout__cards">
+          <Plate index="WI" title="Weapon cards" bracketed>
+            <div className="seg" role="group" aria-label="Filter by family" style={{ marginBottom: 'var(--s3)' }}>
+              {(['all', 'ballistic', 'energy', 'missile', 'utility'] as const).map((f) => (
                 <button
-                  key={slot.index}
+                  key={f}
                   type="button"
-                  className="hardpoint-row"
-                  data-active={selected === slot.index}
-                  onClick={() => setSelected(slot.index)}
+                  className="seg__opt"
+                  aria-pressed={family === f}
+                  onClick={() => setFamily(f)}
                 >
-                  <SlotBadge size={slot.slot} filled={!!slot.weapon} />
-                  <span className="u-grow">
-                    {slot.weapon ? (
-                      <>
-                        <span className="hardpoint-row__name">{slot.weapon.name}</span>
-                        <FamilyBadge family={slot.weapon.family} />
-                      </>
-                    ) : (
-                      <span className="u-dim u-tiny">Empty — pick a weapon below</span>
-                    )}
-                  </span>
-                  {slot.weapon && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className="linkbtn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        equip(slot.index, null);
-                      }}
-                      onKeyDown={(e) => e.key === 'Enter' && equip(slot.index, null)}
-                    >
-                      Clear
-                    </span>
-                  )}
+                  {f}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="rule" style={{ margin: 'var(--s4) 0' }} />
-
-          <div className="statgrid">
-            <Readout label="Alpha strike heat" value={build.alphaHeat} tone={build.alphaHeat > 90 ? 'var(--alert)' : undefined} />
-            <Readout label="Hottest weapon" value={build.hottestHeat} />
-            <Readout
-              label="Turns to overload"
-              value={build.turnsToOverload === Infinity ? '∞' : build.turnsToOverload}
-              tone={build.turnsToOverload <= 4 ? 'var(--alert)' : undefined}
-            />
-            <Readout label="Alpha damage" value={Math.round(build.alphaDamage)} />
-            <Readout label="Total ammo" value={build.hasUnlimitedAmmo ? `${build.totalAmmo}+∞` : build.totalAmmo} />
-            <Readout label="Weight class" value={build.weightClass} />
-          </div>
-
-          {build.notes.length > 0 && (
-            <div className="stack stack--sm" style={{ marginTop: 'var(--s4)' }}>
-              {build.notes.map((n, i) => (
-                <Banner key={i} tone={n.tone === 'bad' ? 'error' : n.tone === 'warn' ? 'warn' : 'info'}>
-                  {n.text}
-                </Banner>
-              ))}
-            </div>
-          )}
-        </Plate>
-
-        {/* ---- Weapon inventory ------------------------------------------ */}
-        <Plate index="WI" title="Weapon inventory" className="loadout__inventory">
-          <div className="seg" role="group" aria-label="Filter by family" style={{ marginBottom: 'var(--s3)' }}>
-            {(['all', 'ballistic', 'energy', 'missile', 'utility'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className="seg__opt"
-                aria-pressed={family === f}
-                onClick={() => setFamily(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          <div className="weapon-list__head" aria-hidden="true">
-            <span className="weapon-row__stats weapon-row__stats--head">
-              <span>DMG</span>
-              <span>HEAT</span>
-              <span>AMMO</span>
-              <span>CYCLE</span>
-            </span>
-          </div>
-          <div className="weapon-list u-scroll">
-            {weaponList.map((w) => {
-              const locked = !isWeaponUnlocked(w.id);
-              const equipped = draft.hardpoints.includes(w.id);
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  className="weapon-row"
-                  data-locked={locked}
-                  data-equipped={equipped}
-                  onClick={() => assignWeapon(w)}
-                >
-                  <SlotBadge size={w.slot} />
-                  <span className="u-grow stack stack--sm" style={{ gap: 2 }}>
-                    <span className="row" style={{ gap: 8 }}>
-                      <span className="weapon-row__name">{w.name}</span>
+            <div className="nf-wcard-grid">
+              {weaponList.map((w) => {
+                const locked = !isWeaponUnlocked(w.id);
+                const equipped = draft.hardpoints.includes(w.id);
+                const selectedSlot = build.slots[selected];
+                const fits = selectedSlot ? rankOf(w.slot) <= rankOf(selectedSlot.slot) : false;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    className="nf-wcard"
+                    data-locked={locked}
+                    data-equipped={equipped}
+                    data-fits={fits}
+                    onClick={() => assignWeapon(w)}
+                  >
+                    <div className="nf-wcard__head">
+                      <SlotBadge size={w.slot} />
                       <FamilyBadge family={w.family} />
-                      {locked && <Chip tone="bad">Locked</Chip>}
-                      {equipped && <Chip tone="ok">Equipped</Chip>}
-                    </span>
-                    <span className="u-tiny u-dim">{w.description}</span>
-                  </span>
-                  <span className="weapon-row__stats u-mono u-tiny">
-                    <span title="Damage">{w.damage}</span>
-                    <span title="Heat">{w.heat}°</span>
-                    <span title="Ammo">{w.ammo < 0 ? '∞' : w.ammo}</span>
-                    <span title="Cycle cost">{w.cycleCost}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Plate>
+                      {equipped && <Chip tone="ok">On</Chip>}
+                      {locked && <Chip tone="bad">Lock</Chip>}
+                    </div>
+                    <span className="nf-wcard__name">{w.name}</span>
+                    <span className="nf-wcard__desc u-tiny u-dim">{w.description}</span>
+                    <div className="nf-wcard__stats u-mono">
+                      <span><em>DMG</em>{w.damage}</span>
+                      <span><em>HEAT</em>{w.heat}°</span>
+                      <span><em>AMMO</em>{w.ammo < 0 ? '∞' : w.ammo}</span>
+                      <span><em>CYCLE</em>{w.cycleCost}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </Plate>
+        </section>
       </div>
 
       {saveOpen && (
