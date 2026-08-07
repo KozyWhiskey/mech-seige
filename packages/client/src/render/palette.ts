@@ -59,15 +59,15 @@ export const WORLD = {
 
 export const SKY = {
   /** Cold slate zenith. */
-  high: 0x2a3038,
+  high: 0x1a1e24,
   /** Cool mid band. */
-  mid: 0x5a6570,
+  mid: 0x4a5560,
   /** Bright powder horizon — lightest band so dark mechs punch. */
   low: 0xd8d2c0,
   /** Muted foundry sun (desaturated Brass Rivet blowout, not cream pastoral). */
   sun: 0xc4b49a,
-  /** Flat low-chroma ridge silhouettes, back → front. */
-  ridges: [0x3d3d44, 0x2c2d32, 0x1a1b1f] as const,
+  /** Flat low-chroma ridge silhouettes, back → front — industrial ash strata. */
+  ridges: [0x4a4e52, 0x2f3236, 0x1a1b1f] as const,
   /** Powder Ash motes. */
   dust: WORLD.powderAsh,
 } as const;

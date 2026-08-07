@@ -1,8 +1,9 @@
 # Mech Siege — Art Direction
 
-**Aesthetic codename:** Oxblood Foundry  
+**Aesthetic codename:** Oxblood Foundry (world) / Neo Foundry (UI shell)  
 **Refs:** `packages/client/public/art/refs/predator-steel.png`, `crimson-siege.png`  
-**UI companion:** Field Terminal (`tokens.css`) — gunmetal plates, amber stencils. This doc owns the *in-match world*; UI keeps amber as its signal language.
+**UI companion:** Field Terminal (`tokens.css`) — gunmetal plates, amber stencils, neo-brutalist slabs. This doc owns the *in-match world*; UI keeps amber as its signal language.  
+**Visual parity tracker:** `docs/NEO-FOUNDRY-PROGRESS.md` (composition ≠ palette lock).
 
 GDD §9 still holds: silhouette first, heat readable on the hull, terrain that accumulates crater history. This document sharpens that into a unique, implementable look so sprites, shaders, and VFX do not drift into generic sci‑fi slop.
 

@@ -293,7 +293,7 @@ export function MatchScreen() {
         )}
       </div>
 
-      {/* ---- top: turn queue + timer ---------------------------------- */}
+      {/* ---- top: turn queue only (wind lives on the bottom bar) ------- */}
       <div className="matchhud__top">
         <ol className="turnqueue" aria-label="Turn order">
           {matchState.queue.slice(0, 6).map((q, i) => {
@@ -307,26 +307,6 @@ export function MatchScreen() {
             );
           })}
         </ol>
-        <div
-          className="windbanner"
-          title={`Wind ${fixed.toFloat(matchState.wind.strength).toFixed(1)}, blowing ${matchState.wind.direction === 1 ? 'right' : 'left'}`}
-        >
-          <span className="windbanner__label u-stencil">Wind</span>
-          <span
-            className="windbanner__arrow"
-            aria-hidden="true"
-            style={{ transform: matchState.wind.direction === 1 ? 'scaleX(1)' : 'scaleX(-1)' }}
-          >
-            &#10132;
-          </span>
-          <span className="windbanner__val u-mono">
-            {fixed.toFloat(matchState.wind.strength).toFixed(1)}
-          </span>
-        </div>
-        <div className="turntimer" data-urgent={urgent}>
-          <span className="u-mono turntimer__n">{remaining}</span>
-          <span className="u-tiny u-stencil">sec</span>
-        </div>
       </div>
 
       {turnPhase === 'yours' && (
@@ -345,7 +325,6 @@ export function MatchScreen() {
         </div>
       )}
 
-      {/* ---- kill feed ---------------------------------------------------- */}
       <ul className="killfeed" aria-live="polite">
         {killFeed.slice(-5).map((k) => (
           <li key={k.id} className="killfeed__row" data-accent={k.accent}>
@@ -354,7 +333,6 @@ export function MatchScreen() {
         ))}
       </ul>
 
-      {/* ---- damage popups ------------------------------------------------ */}
       <ul className="popupfeed" aria-hidden="true">
         {popups.slice(-6).map((p) => {
           const m = matchState.mechs[p.mechId];
@@ -366,11 +344,44 @@ export function MatchScreen() {
         })}
       </ul>
 
-      {/* ---- right sidebar: active mech readouts ------------------------- */}
+      {/* ---- right sidebar: TURN / meters / weapons / FIRE -------------- */}
       {active && (
         <div className="matchhud__side">
-          {/* Roster: every mech at a glance. Click a row (or the mech itself on
-              the battlefield) to pin its details in the card below. */}
+          <div className="nf-hud-block nf-hud-block--turn">
+            <div className="nf-hud-block__head">
+              <span className="u-stencil">TURN</span>
+              <Chip
+                tone={
+                  !active.alive
+                    ? 'bad'
+                    : turnPhase === 'yours'
+                      ? 'ok'
+                      : turnPhase === 'resolving'
+                        ? 'amber'
+                        : 'amber'
+                }
+              >
+                {!active.alive
+                  ? 'Down'
+                  : turnPhase === 'yours'
+                    ? 'Yours'
+                    : turnPhase === 'resolving'
+                      ? 'Resolving'
+                      : 'Waiting'}
+              </Chip>
+            </div>
+            <div className="nf-hud-turn">
+              <div className="turntimer" data-urgent={urgent}>
+                <span className="u-mono turntimer__n">{remaining}</span>
+                <span className="u-tiny u-stencil">sec</span>
+              </div>
+              <div className="nf-hud-turn__meta">
+                <span className="u-stencil">{active.name}</span>
+                <span className="u-tiny u-dim">{chassis?.className ?? 'Mech'}</span>
+              </div>
+            </div>
+          </div>
+
           <div className="roster" role="list" aria-label="Mech status">
             {matchState.mechs.map((m) => {
               const isActive = m.id === matchState.activeMechId;
@@ -423,8 +434,6 @@ export function MatchScreen() {
             })}
           </div>
 
-          {/* Read-only detail for a pinned mech. Only shown when it isn't the
-              one already detailed by the control card below. */}
           {inspected && inspected.id !== active.id && (
             <div className="mechcard mechcard--inspect">
               <div className="row row--between">
@@ -436,48 +445,15 @@ export function MatchScreen() {
               <HeatBar heat={inspected.heat} compact />
               <ShieldBar shield={inspected.shield} turns={inspected.shieldTurns} />
               <SectionPips sections={inspected.sections} compact />
-              <div className="inspect__loadout">
-                {inspected.loadout.hardpoints.map((wid, i) => {
-                  const w = wid && content ? content.weapons[wid] : null;
-                  const ammo = inspected.ammo[i];
-                  return (
-                    <div key={i} className="inspect__hp">
-                      <span className="u-tiny u-dim">{w ? w.name : 'Empty'}</span>
-                      {w && (
-                        <span className="u-mono u-tiny">{ammo === -1 ? '∞' : ammo}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
               <button type="button" className="linkbtn u-tiny" onClick={() => inspectMech(null)}>
                 Close
               </button>
             </div>
           )}
 
-          <div className="mechcard">
-            <div className="row row--between">
-              <span className="u-stencil">{active.name}</span>
-              <Chip
-                tone={
-                  !active.alive
-                    ? 'bad'
-                    : turnPhase === 'yours'
-                      ? 'ok'
-                      : turnPhase === 'resolving'
-                        ? 'amber'
-                        : 'amber'
-                }
-              >
-                {!active.alive
-                  ? 'Down'
-                  : turnPhase === 'yours'
-                    ? 'Your turn'
-                    : turnPhase === 'resolving'
-                      ? 'Resolving'
-                      : 'Waiting'}
-              </Chip>
+          <div className="nf-hud-block">
+            <div className="nf-hud-block__head">
+              <span className="u-stencil">HEAT / ARMOR</span>
             </div>
             <div className="mechcard__vitals">
               <div className="vital">
@@ -513,102 +489,95 @@ export function MatchScreen() {
             </div>
           </div>
 
-          <div className="weaponpicker" role="listbox" aria-label="Hardpoints">
-            {active.loadout.hardpoints.map((weaponId, i) => {
-              const weapon = weaponId && content ? content.weapons[weaponId] : null;
-              const ammo = active.ammo[i];
-              const empty = !weapon;
-              const dry = !!weapon && ammo === 0;
-              const offline = active.sections.arms.destroyed;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  role="option"
-                  aria-selected={aim.hardpointIndex === i}
-                  className="weaponpicker__slot"
-                  data-active={aim.hardpointIndex === i}
-                  data-dry={dry || undefined}
-                  data-offline={offline || undefined}
-                  disabled={empty || dry || offline || !canAct}
-                  onClick={() => selectHardpoint(i)}
-                >
-                  <SlotBadge size={weapon?.slot ?? 'S'} filled={!!weapon} />
-                  <span className="weaponpicker__body u-grow">
-                    <span className="u-tiny">{weapon?.name ?? 'Empty'}</span>
-                    {weapon && (
-                      <span className="weaponpicker__meta u-mono u-tiny u-dim">
-                        {weapon.heat}° · {ammo < 0 ? '∞' : `${ammo} rnd`}
-                      </span>
-                    )}
-                  </span>
-                  <span className="btn__key">{i + 1}</span>
-                </button>
-              );
-            })}
+          <div className="nf-hud-block">
+            <div className="nf-hud-block__head">
+              <span className="u-stencil">WEAPON</span>
+            </div>
+            <div className="weaponpicker" role="listbox" aria-label="Hardpoints">
+              {active.loadout.hardpoints.map((weaponId, i) => {
+                const weapon = weaponId && content ? content.weapons[weaponId] : null;
+                const ammo = active.ammo[i];
+                const empty = !weapon;
+                const dry = !!weapon && ammo === 0;
+                const offline = active.sections.arms.destroyed;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    role="option"
+                    aria-selected={aim.hardpointIndex === i}
+                    className="weaponpicker__slot"
+                    data-active={aim.hardpointIndex === i}
+                    data-dry={dry || undefined}
+                    data-offline={offline || undefined}
+                    disabled={empty || dry || offline || !canAct}
+                    onClick={() => selectHardpoint(i)}
+                  >
+                    <SlotBadge size={weapon?.slot ?? 'S'} filled={!!weapon} />
+                    <span className="weaponpicker__body u-grow">
+                      <span className="u-tiny">{weapon?.name ?? 'Empty'}</span>
+                      {weapon && (
+                        <span className="weaponpicker__meta u-mono u-tiny u-dim">
+                          {weapon.heat}° · {ammo < 0 ? '∞' : `${ammo} rnd`}
+                        </span>
+                      )}
+                    </span>
+                    <span className="btn__key">{i + 1}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="aimreadout">
+              <div className="readout">
+                <span className="readout__k">Angle</span>
+                <span className="readout__v u-mono">{Math.round(aim.angleDeg)}°</span>
+              </div>
+              <div className="readout">
+                <span className="readout__k">Power</span>
+                <span className="readout__v u-mono">{Math.round(aim.power)}%</span>
+              </div>
+            </div>
+
+            {lastShot && (
+              <div className="lastshot" title="Your previous shot — the faint arc on the battlefield">
+                <span className="lastshot__k u-stencil">Last shot</span>
+                <span className="lastshot__v u-mono">
+                  {Math.round(lastShot.angleDeg)}° · {Math.round(lastShot.power)}%
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="aimreadout">
-            <div className="readout">
-              <span className="readout__k">Angle</span>
-              <span className="readout__v u-mono">{Math.round(aim.angleDeg)}°</span>
+          <div className="nf-hud-block nf-hud-block--fire">
+            <div className="row row--wrap" style={{ gap: 'var(--s2)' }}>
+              <Button
+                size="sm"
+                variant={aim.jump ? 'primary' : 'ghost'}
+                onClick={() => setAim({ jump: !aim.jump })}
+                disabled={!canAct || !chassis?.jumpPower || active.sections.legs.destroyed}
+                hotkey={keyLabel(settings.binds.jump)}
+              >
+                {aim.jump ? 'Jets armed' : 'Jump'}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setAim({ toggleDeploy: !aim.toggleDeploy })}
+                disabled={!chassis?.canDeploy || !!active?.deployed}
+              >
+                {active?.deployed ? 'Deployed' : aim.toggleDeploy ? 'Confirm deploy' : 'Deploy'}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={passTurn} disabled={!canAct}>
+                Pass
+              </Button>
             </div>
-            <div className="readout">
-              <span className="readout__k">Power</span>
-              <span className="readout__v u-mono">{Math.round(aim.power)}%</span>
-            </div>
-          </div>
-
-          {lastShot && (
-            <div className="lastshot" title="Your previous shot — the faint arc on the battlefield">
-              <span className="lastshot__k u-stencil">Last shot</span>
-              <span className="lastshot__v u-mono">
-                {Math.round(lastShot.angleDeg)}° · {Math.round(lastShot.power)}%
-              </span>
-            </div>
-          )}
-
-          {aim.moves.length > 0 && (
-            <p className="u-tiny u-dim" style={{ margin: 0 }}>
-              Move queued — destination ghost on the field
-              {aim.jump ? ' · jump armed' : ''}
-            </p>
-          )}
-
-          <div className="row row--wrap" style={{ gap: 'var(--s2)' }}>
-            {/* Jump was bound to a key with no on-screen presence at all, and
-                `jumpMech` refuses outright when `jumpPower` is 0 — which is three
-                of the four chassis. Pressing it did nothing, visibly or
-                otherwise. Now it shows its state and says when the mech has no
-                jets. */}
-            <Button
-              size="sm"
-              variant={aim.jump ? 'primary' : 'ghost'}
-              onClick={() => setAim({ jump: !aim.jump })}
-              disabled={!canAct || !chassis?.jumpPower || active.sections.legs.destroyed}
-              hotkey={keyLabel(settings.binds.jump)}
-              title={
-                !chassis?.jumpPower
-                  ? `${chassis?.className ?? 'This chassis'} has no jump jets`
-                  : active.sections.legs.destroyed
-                    ? 'Jump jets are offline with destroyed legs'
-                    : `Jump jets — ${JUMP_COST} charge`
-              }
-            >
-              {aim.jump ? 'Jets armed' : 'Jump'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAim({ toggleDeploy: !aim.toggleDeploy })} disabled={!chassis?.canDeploy || !!active?.deployed}>
-              {active?.deployed ? 'Deployed' : aim.toggleDeploy ? 'Confirm deploy' : 'Deploy'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={passTurn} disabled={!canAct}>
-              Pass
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={fire}
+            <button
+              type="button"
+              className="nf-fire"
+              data-locked={!canFire}
               disabled={!canFire}
-              hotkey={keyLabel(settings.binds.fire)}
+              onClick={fire}
               title={
                 armsOffline
                   ? 'Hardpoint offline — arms destroyed'
@@ -617,31 +586,45 @@ export function MatchScreen() {
                     : undefined
               }
             >
-              Fire
+              <span className="nf-fire__label">{canFire ? 'FIRE' : 'LOCKED'}</span>
+              <span className="nf-fire__key">{keyLabel(settings.binds.fire)}</span>
+            </button>
+            <Button size="sm" variant="ghost" block onClick={skipAnimation} disabled={!animating}>
+              Skip animation ({settings.animationSpeed}×)
+            </Button>
+            <Button size="sm" variant="ghost" block onClick={() => setPaused(true)}>
+              Pause
             </Button>
           </div>
-
-          <div className="row row--between" style={{ marginTop: 'var(--s3)' }}>
-            <div className="row" style={{ gap: 6 }} title={`Wind ${fixed.toFloat(matchState.wind.strength).toFixed(1)}`}>
-              <span className="u-tiny u-dim">Wind</span>
-              <span className="u-mono">
-                {matchState.wind.direction === 1 ? '→' : '←'} {fixed.toFloat(matchState.wind.strength).toFixed(1)}
-              </span>
-            </div>
-            <div className="row" style={{ gap: 6 }}>
-              <span className="u-tiny u-dim">Gravity</span>
-              <span className="u-mono">{fixed.toFloat(matchState.gravity).toFixed(3)}</span>
-            </div>
-          </div>
-
-          <Button size="sm" variant="ghost" block onClick={skipAnimation} disabled={!animating}>
-            Skip animation ({settings.animationSpeed}×)
-          </Button>
-          <Button size="sm" variant="ghost" block onClick={() => setPaused(true)}>
-            Pause
-          </Button>
         </div>
       )}
+
+      {/* ---- bottom wind / turn bar ------------------------------------ */}
+      <div className="nf-windbar" aria-label="Wind and turn">
+        <div className="nf-windbar__wind">
+          <span className="u-stencil">WIND</span>
+          <span
+            className="nf-windbar__arrow"
+            aria-hidden="true"
+            style={{ transform: matchState.wind.direction === 1 ? 'scaleX(1)' : 'scaleX(-1)' }}
+          >
+            &#10132;
+          </span>
+          <span className="u-mono nf-windbar__val">
+            {fixed.toFloat(matchState.wind.strength).toFixed(1)}
+          </span>
+        </div>
+        <div className="nf-windbar__sep" aria-hidden="true" />
+        <div className="nf-windbar__meta">
+          <span className="u-tiny u-dim">Gravity</span>
+          <span className="u-mono">{fixed.toFloat(matchState.gravity).toFixed(3)}</span>
+        </div>
+        <div className="nf-windbar__sep" aria-hidden="true" />
+        <div className="nf-windbar__meta">
+          <span className="u-tiny u-dim">Turn</span>
+          <span className="u-mono">{matchState.turnIndex + 1}</span>
+        </div>
+      </div>
 
       {paused && (
         <Modal

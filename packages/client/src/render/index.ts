@@ -75,7 +75,7 @@ const IMPACT_SETTLE_SECONDS = 0.42;
  */
 const AIM_GUIDE_TICKS = 115;
 /** Ticks between guide dots. */
-const AIM_GUIDE_STEP = 5;
+const AIM_GUIDE_STEP = 4;
 
 interface ProjectileVisual {
   id: number;
@@ -859,10 +859,16 @@ export class MatchRenderer {
       const sx = this.camera.worldToScreenX(pt.x);
       const sy = this.camera.worldToScreenY(pt.y);
       const fade = 1 - drawn / totalDots;
-      const size = 1.6 + (power / 100) * 2.4;
+      // Neo Foundry: hard dotted trajectory — thick outline + bright core so the
+      // arc reads clearly against ash terrain (battle-tiny).
+      const size = 2.2 + (power / 100) * 2.8;
+      g.circle(sx, sy, size + 1.2).fill({
+        color: 0x0a0c10,
+        alpha: alphaMul * (0.55 + 0.35 * fade),
+      });
       g.circle(sx, sy, size).fill({
         color: dotColor,
-        alpha: alphaMul * (0.22 + 0.68 * fade) * Math.min(1, 0.3 + power / 100),
+        alpha: alphaMul * (0.4 + 0.55 * fade) * Math.min(1, 0.45 + power / 100),
       });
       drawn++;
     }

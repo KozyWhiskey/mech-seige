@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { Wordmark } from './_ui/Logo';
-import { Banner, Button, Eyebrow, Hazard, Plate } from './_ui/kit';
+import { Banner, Button, Hazard, Plate } from './_ui/kit';
 import { TextField } from './_ui/fields';
-import { MechSilhouette } from './_ui/mech';
+import { HangarMechArt } from './_ui/HangarMechArt';
 
 type Mode = 'guest' | 'login' | 'signup';
 
-const PITCH = [
-  ['Heat', 'Power is always available. Using it repeatedly is not.'],
-  ['Hardpoints', 'Your chassis decides what you can bring. Commit before the map.'],
-  ['Components', 'Legs, core, arms. A clean torso shot is always better.'],
-];
-
+/**
+ * Neo Foundry main menu — brand-first composition matching the concept mock:
+ * full-bleed industrial battlefield, giant stacked MECH/SIEGE title, short
+ * tagline, DEPLOY + HANGAR hard slabs, and the pilot-access plate.
+ */
 export function AuthScreen() {
   const [mode, setMode] = useState<Mode>('guest');
   const content = useStore((s) => s.content);
@@ -28,20 +26,25 @@ export function AuthScreen() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [local, setLocal] = useState<Record<string, string>>({});
+  const [panel, setPanel] = useState<'menu' | 'access'>('menu');
 
   const heroChassis = useMemo(() => {
     if (!content) return null;
-    return Object.values(content.chassis).find((c) => c.className === 'Bulwark') ?? Object.values(content.chassis)[0] ?? null;
+    return (
+      Object.values(content.chassis).find((c) => c.className === 'Siege') ??
+      Object.values(content.chassis).find((c) => c.className === 'Bulwark') ??
+      Object.values(content.chassis)[0] ??
+      null
+    );
   }, [content]);
 
-  // Server-reported field problems win; local checks fill the gaps before the
-  // round trip so the form never sends something it already knows is wrong.
   const fieldError = (name: string) => local[name] ?? authError?.fields?.[name];
 
   function switchMode(next: Mode) {
     setMode(next);
     setLocal({});
     clearAuthError();
+    setPanel('access');
   }
 
   function validate(): boolean {
@@ -68,152 +71,168 @@ export function AuthScreen() {
     else await signUp(email.trim(), password, displayName.trim());
   }
 
+  function openDeploy() {
+    setMode('guest');
+    setLocal({});
+    clearAuthError();
+    setPanel('access');
+  }
+
+  function openHangar() {
+    setMode('login');
+    setLocal({});
+    clearAuthError();
+    setPanel('access');
+  }
+
   return (
-    <div className="auth" id="main">
-      <section className="auth__hero">
-        <Wordmark size="lg" />
-        <h1 className="auth__headline">
-          Commit the build.
-          <br />
-          <span>Solve the shot.</span>
-        </h1>
-        <p className="auth__sub">
-          Eight mechs, one destructible map, twenty seconds a turn. No unlock in this game buys
-          damage — only options.
-        </p>
+    <div className="nf-menu" id="main" data-screen="auth">
+      <div className="nf-menu__backdrop" aria-hidden="true" />
+      <div className="nf-menu__veil" aria-hidden="true" />
 
-        <ul className="auth__pitch">
-          {PITCH.map(([k, v]) => (
-            <li key={k}>
-              <span className="auth__pitchk">{k}</span>
-              <span className="auth__pitchv">{v}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="nf-menu__stage nf-menu__stage--auth">
+        <header className="nf-menu__brand">
+          <p className="nf-menu__plate">
+            <span className="nf-menu__plate-mark">NEO FOUNDRY</span>
+            <span className="nf-menu__plate-sub">INDUSTRIAL ARTILLERY · v0.1</span>
+          </p>
+          <h1 className="nf-menu__title" aria-label="Mech Siege">
+            <span className="nf-menu__title-mech">MECH</span>
+            <span className="nf-menu__title-siege">SIEGE</span>
+          </h1>
+          <p className="nf-menu__tag">
+            Eight mechs. One destructible map. Twenty seconds a turn.
+          </p>
+        </header>
 
-        <div className="auth__mech" aria-hidden="true">
-          <MechSilhouette chassis={heroChassis} heat={68} size={300} weaponsTable={content?.weapons} />
-        </div>
-      </section>
-
-      <section className="auth__panel">
-        <Plate index="ACS" title="Pilot access" bracketed>
-          <div className="seg auth__tabs" role="tablist" aria-label="Sign-in method">
-            {(
-              [
-                ['guest', 'Play as guest'],
-                ['login', 'Log in'],
-                ['signup', 'Sign up'],
-              ] as [Mode, string][]
-            ).map(([m, label]) => (
-              <button
-                key={m}
-                role="tab"
-                type="button"
-                className="seg__opt"
-                aria-selected={mode === m}
-                onClick={() => switchMode(m)}
-              >
-                {label}
-              </button>
-            ))}
+        {panel === 'menu' ? (
+          <div className="nf-menu__cta-row">
+            <button type="button" className="nf-slab nf-slab--deploy" onClick={openDeploy}>
+              <span className="nf-slab__index">01</span>
+              <span className="nf-slab__title">DEPLOY</span>
+              <span className="nf-slab__blurb">Drop in as guest — straight to the hangar</span>
+            </button>
+            <button type="button" className="nf-slab nf-slab--hangar" onClick={openHangar}>
+              <span className="nf-slab__index">02</span>
+              <span className="nf-slab__title">HANGAR</span>
+              <span className="nf-slab__blurb">Log in to your bay, presets, and unlocks</span>
+            </button>
           </div>
+        ) : (
+          <section className="nf-menu__access">
+            <Plate index="ACS" title="Pilot access" bracketed>
+              <div className="seg auth__tabs" role="tablist" aria-label="Sign-in method">
+                {(
+                  [
+                    ['guest', 'Play as guest'],
+                    ['login', 'Log in'],
+                    ['signup', 'Sign up'],
+                  ] as [Mode, string][]
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    role="tab"
+                    type="button"
+                    className="seg__opt"
+                    aria-selected={mode === m}
+                    onClick={() => switchMode(m)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-          {mode === 'guest' && (
-            <p className="auth__lede">
-              Straight into a match. Pick a callsign — you can attach an email later and keep
-              everything you earn.
-            </p>
-          )}
+              {mode === 'guest' && (
+                <p className="auth__lede">
+                  Straight into a match. Pick a callsign — you can attach an email later and keep
+                  everything you earn.
+                </p>
+              )}
 
-          <form className="stack" onSubmit={submit} noValidate>
-            {authError && !authError.fields?.email && !authError.fields?.password && (
-              <Banner code={authError.code}>{authError.message}</Banner>
-            )}
+              <form className="stack" onSubmit={submit} noValidate>
+                {authError && !authError.fields?.email && !authError.fields?.password && (
+                  <Banner code={authError.code}>{authError.message}</Banner>
+                )}
 
-            {mode !== 'login' && (
-              <TextField
-                label="Callsign"
-                value={displayName}
-                autoComplete="nickname"
-                maxLength={20}
-                placeholder="RAVEN-07"
-                error={fieldError('displayName')}
-                hint={mode === 'guest' ? 'Shown to other pilots in lobbies and the kill feed.' : undefined}
-                onChange={(e) => setDisplayName(e.target.value)}
-              />
-            )}
+                {mode !== 'login' && (
+                  <TextField
+                    label="Callsign"
+                    value={displayName}
+                    autoComplete="nickname"
+                    maxLength={20}
+                    placeholder="RAVEN-07"
+                    error={fieldError('displayName')}
+                    hint={mode === 'guest' ? 'Shown to other pilots in lobbies and the kill feed.' : undefined}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                  />
+                )}
 
-            {mode !== 'guest' && (
-              <>
-                <TextField
-                  label="Email"
-                  type="email"
-                  value={email}
-                  autoComplete="email"
-                  placeholder="pilot@example.com"
-                  error={fieldError('email')}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <TextField
-                  label="Password"
-                  type="password"
-                  value={password}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  error={fieldError('password')}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </>
-            )}
+                {mode !== 'guest' && (
+                  <>
+                    <TextField
+                      label="Email"
+                      type="email"
+                      value={email}
+                      autoComplete="email"
+                      placeholder="pilot@example.com"
+                      error={fieldError('email')}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                    <TextField
+                      label="Password"
+                      type="password"
+                      value={password}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      error={fieldError('password')}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </>
+                )}
 
-            {mode === 'signup' && (
-              <TextField
-                label="Confirm password"
-                type="password"
-                value={confirm}
-                autoComplete="new-password"
-                error={fieldError('confirmPassword')}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-            )}
+                {mode === 'signup' && (
+                  <TextField
+                    label="Confirm password"
+                    type="password"
+                    value={confirm}
+                    autoComplete="new-password"
+                    error={fieldError('confirmPassword')}
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
+                )}
 
-            <Hazard live={authBusy} />
+                <Hazard live={authBusy} />
 
-            <Button type="submit" variant="primary" size="lg" block disabled={authBusy}>
-              {authBusy
-                ? 'Working…'
-                : mode === 'guest'
-                  ? 'Drop in now'
-                  : mode === 'login'
-                    ? 'Log in'
-                    : 'Create account'}
-            </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  block
+                  className="nf-slab nf-slab--inline nf-slab--deploy"
+                  disabled={authBusy}
+                >
+                  {authBusy
+                    ? 'Working…'
+                    : mode === 'guest'
+                      ? 'DEPLOY'
+                      : mode === 'login'
+                        ? 'Enter hangar'
+                        : 'Create account'}
+                </Button>
 
-            {mode === 'guest' && (
-              <p className="auth__foot">
-                Already have an account?{' '}
-                <button type="button" className="linkbtn" onClick={() => switchMode('login')}>
-                  Log in instead
+                <button type="button" className="linkbtn" onClick={() => setPanel('menu')}>
+                  ← Back to menu
                 </button>
-              </p>
-            )}
-            {mode === 'login' && (
-              <p className="auth__foot">
-                New here?{' '}
-                <button type="button" className="linkbtn" onClick={() => switchMode('guest')}>
-                  Play as guest
-                </button>{' '}
-                — no email needed.
-              </p>
-            )}
-            {mode === 'signup' && (
-              <p className="auth__foot">
-                An account keeps your unlocks, presets and ladder rank across devices.
-              </p>
-            )}
-          </form>
-        </Plate>
-      </section>
+              </form>
+            </Plate>
+          </section>
+        )}
+      </div>
+
+      <div className="nf-menu__hero-mech" aria-hidden="true">
+        <HangarMechArt chassis={heroChassis} size={420} heat={72} />
+      </div>
+
+      <div className="nf-menu__hazard-strip" aria-hidden="true" />
     </div>
   );
 }
