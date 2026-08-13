@@ -23,7 +23,7 @@ import {
   type WeaponDef,
   type WeaponFamily,
 } from './sim-contract';
-import { MECH_TONES, SKY, UI } from './palette';
+import { FAMILY_COLORS, MECH_TONES, SKY, UI } from './palette';
 import { Camera } from './camera';
 import { Background } from './background';
 import { TerrainLayer } from './terrain/TerrainLayer';
@@ -436,7 +436,8 @@ export class MatchRenderer {
         const weapon = this.content.weapons[ev.weaponId];
         const family: WeaponFamily = weapon?.family ?? 'ballistic';
         const gfx = new Graphics();
-        const core = family === 'energy' ? 0xc8f4ff : family === 'missile' ? 0xffb27a : 0xffd9a0;
+        // Restrained FAMILY_COLORS cores — candy fills fought Neo Foundry trails.
+        const core = (FAMILY_COLORS[family] ?? FAMILY_COLORS.ballistic).core;
         gfx.circle(0, 0, family === 'energy' ? 3.4 : 4.4).fill({ color: core });
         gfx.position.set(ev.x, ev.y);
         this.projectileLayer.addChild(gfx);

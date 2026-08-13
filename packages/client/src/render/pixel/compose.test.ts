@@ -113,7 +113,7 @@ describe('composeMechPixels', () => {
 });
 
 describe('bakeToCollisionPixels', () => {
-  it('downscales to fitScale dims, sets fitScale=1, and re-applies Void+Facet rim', () => {
+  it('downscales to fitScale dims, sets fitScale=1, and re-applies 2px Ink Void rim', () => {
     const chassis = CHASSIS.scout;
     const native = composeMechPixels(chassis, {
       className: chassis.className,
@@ -133,53 +133,63 @@ describe('bakeToCollisionPixels', () => {
     expect(baked.layout.canvas.w).toBe(baked.body.w);
     expect(baked.layout.canvas.h).toBe(baked.body.h);
 
-    // Dilate-after-NN keeps Facet inward of Void (not V→F ~0% on thin limbs).
+    // Neo Foundry: Void-only sticker rim (no Facet softener on exterior).
     const voidC = OXBLOOD.plateVoid;
-    const facetC = OXBLOOD.plateFacet;
     const { w, h, data } = baked.body;
     let voidCount = 0;
-    let facetCount = 0;
-    let voidNextToFacet = false;
+    let exteriorVoid = 0;
+    let exteriorOpaque = 0;
     const hexAt = (x: number, y: number) => {
       const i = (y * w + x) * 4;
       if (data[i + 3] === 0) return -1;
       return ((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!) >>> 0;
     };
+    const isOpaque = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return false;
+      return data[(y * w + x) * 4 + 3]! > 0;
+    };
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const hex = hexAt(x, y);
         if (hex === voidC) voidCount++;
-        if (hex === facetC) facetCount++;
-        if (hex !== voidC) continue;
+        if (hex < 0) continue;
+        let border = false;
         for (const [dx, dy] of [
           [1, 0],
           [-1, 0],
           [0, 1],
           [0, -1],
         ] as const) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          if (hexAt(nx, ny) === facetC) voidNextToFacet = true;
+          if (!isOpaque(x + dx, y + dy)) {
+            border = true;
+            break;
+          }
         }
+        if (!border) continue;
+        exteriorOpaque++;
+        if (hex === voidC) exteriorVoid++;
       }
     }
-    expect(voidNextToFacet).toBe(true);
     expect(voidCount).toBeGreaterThan(0);
-    expect(facetCount).toBeGreaterThan(0);
-    expect(facetCount / voidCount).toBeGreaterThan(0.15);
+    expect(exteriorOpaque).toBeGreaterThan(0);
+    // Most of the silhouette edge should be Ink Void (2px sticker cutout).
+    expect(exteriorVoid / exteriorOpaque).toBeGreaterThan(0.7);
   });
 });
 
-function countVisorPixels(buf: PixelBuffer, visorHex: number): number {
+/** Visor Slit pixels — glow-gated when provided (Foundry Red paint shares the hex). */
+function countVisorPixels(buf: PixelBuffer, visorHex: number, glow?: PixelBuffer): number {
   const { w, h, data } = buf;
+  const gd = glow?.data;
   let n = 0;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
       if (data[i + 3] === 0) continue;
       const hex = ((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!) >>> 0;
-      if (hex === visorHex) n++;
+      if (hex !== visorHex) continue;
+      if (gd && gd[i + 3]! === 0) continue;
+      n++;
     }
   }
   return n;
@@ -240,7 +250,7 @@ describe('display weapon table resolves against real content', () => {
 });
 
 describe('MECH-VISUAL-SPEC baked QA', () => {
-  const visorHex = 0xff1a1a;
+  const visorHex = 0xe23d3d; // Visor Slit (= Foundry Red)
 
   it('baked Scout has ≥2 visor pixels and display weapons when empty', () => {
     const chassis = CHASSIS.scout;
@@ -259,10 +269,11 @@ describe('MECH-VISUAL-SPEC baked QA', () => {
       }),
       chassis,
     );
-    expect(countVisorPixels(baked.body, visorHex)).toBeGreaterThanOrEqual(2);
-    // Void landmarks (leg gap, knee pocket) survive bake+dilate as interior structure.
+    expect(countVisorPixels(baked.body, visorHex, baked.glow)).toBeGreaterThanOrEqual(2);
+    // Ink Void landmarks (leg gap, knee pocket) — steel albedo is Shade→Mid→Light,
+    // so Void islands are outline + explicit cavities only (fewer than when STEEL[0]=Void).
     expect(countColorPixels(baked.body, OXBLOOD.plateVoid)).toBeGreaterThan(4);
-    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(3);
+    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(2);
     const brassPx =
       countColorPixels(baked.body, BRASS[1]!) + countColorPixels(baked.body, BRASS_SPEC);
     expect(brassPx).toBeGreaterThanOrEqual(1);
@@ -284,9 +295,9 @@ describe('MECH-VISUAL-SPEC baked QA', () => {
       }),
       chassis,
     );
-    expect(countVisorPixels(baked.body, visorHex)).toBeGreaterThanOrEqual(2);
+    expect(countVisorPixels(baked.body, visorHex, baked.glow)).toBeGreaterThanOrEqual(2);
     expect(countColorPixels(baked.body, OXBLOOD.plateVoid)).toBeGreaterThan(3);
-    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(2);
+    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(1);
   });
 
   it('baked Bulwark is wider than Skirmisher at collision scale', () => {
@@ -309,8 +320,8 @@ describe('MECH-VISUAL-SPEC baked QA', () => {
       CHASSIS.bulwark,
     );
     expect(bulw.body.w).toBeGreaterThan(skirm.body.w * 1.15);
-    expect(countVisorPixels(bulw.body, visorHex)).toBeGreaterThanOrEqual(2);
-    expect(countSolidComponents(bulw.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(2);
+    expect(countVisorPixels(bulw.body, visorHex, bulw.glow)).toBeGreaterThanOrEqual(2);
+    expect(countSolidComponents(bulw.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(1);
   });
 
   it('baked Siege deployed meets visor and void structure thresholds', () => {
@@ -330,10 +341,10 @@ describe('MECH-VISUAL-SPEC baked QA', () => {
       chassis,
     );
     expect(baked.body.h).toBeGreaterThanOrEqual(40);
-    expect(countVisorPixels(baked.body, visorHex)).toBeGreaterThanOrEqual(2);
+    expect(countVisorPixels(baked.body, visorHex, baked.glow)).toBeGreaterThanOrEqual(2);
     expect(countColorPixels(baked.body, OXBLOOD.plateVoid)).toBeGreaterThan(4);
-    expect(shoulderMassAboveVisor(baked.body, visorHex, OXBLOOD.plateVoid)).toBe(true);
-    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(2);
+    expect(shoulderMassAboveVisor(baked.body, visorHex, OXBLOOD.plateVoid, baked.glow)).toBe(true);
+    expect(countSolidComponents(baked.body, OXBLOOD.plateVoid)).toBeGreaterThanOrEqual(1);
   });
 
   it('limb replacement clears forearm stub when autocannon equipped', () => {
@@ -363,7 +374,7 @@ describe('MECH-VISUAL-SPEC baked QA', () => {
     expect(maxGunX).toBeGreaterThan(foreMount.x + 8);
   });
 
-  it('paintChassis does not apply outlineFacetRim (rim only in bake)', () => {
+  it('paintChassis does not apply outlineVoidRim (rim only in bake)', () => {
     const layout = buildMountLayout('Scout', CHASSIS.scout.hardpoints);
     const body = PixelBuffer.from({ w: layout.canvas.w, h: layout.canvas.h });
     const glow = PixelBuffer.from({ w: layout.canvas.w, h: layout.canvas.h });

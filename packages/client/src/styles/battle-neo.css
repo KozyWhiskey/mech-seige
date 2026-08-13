@@ -1,0 +1,475 @@
+/* ==========================================================================
+   MATCH HUD — matched against art/refs/neo-foundry-battle-tiny.png
+
+   A rail of small stacked panels down the right, a wind/power strip along the
+   bottom, and the battlefield filling everything left of them.
+
+   The ref's HUD is quieter than it looks: near-black panels, ONE amber accent
+   per panel (the value that actually matters), and everything else in dim
+   bone mono. Reading it as "an amber HUD" and gilding every row is how you
+   lose it.
+   ========================================================================== */
+
+/* The rail is one continuous column of chrome, not a stack of floating cards:
+   in the ref its frame runs the full height of the frame whether or not the
+   panels fill it. Without the backing, a short panel stack leaves raw page
+   black under the last panel and the rail stops looking built-in. */
+.hud2 {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  bottom: var(--s2);
+  width: var(--match-side-w);
+  z-index: var(--z-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  background: #0a0b0b;
+  border: 2px solid #201f1b;
+}
+
+/* --- Panel ----------------------------------------------------------------- */
+
+.hud2__panel {
+  --nc: var(--notch-sm);
+  flex: none;
+  padding: 2px;
+  background: #201f1b; /* warm outer chrome, sampled from the ref */
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+}
+.hud2__inner {
+  --nc: calc(var(--notch-sm) - 2px);
+  background: #0f1112;
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  padding: var(--s2) 10px 10px;
+}
+
+/* `> LABEL`. The chevron is part of the ref's voice, so it's drawn in CSS
+   rather than typed into the markup — it stays out of the accessibility tree
+   and out of anything the player might copy. */
+.hud2__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 5px;
+}
+.hud2__label::before {
+  content: '>';
+  color: var(--amber);
+  font-family: var(--f-data);
+  font-weight: 700;
+}
+
+/* The one loud value per panel. */
+.hud2__value {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--amber-hi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud2__value--dim {
+  color: var(--ink-2);
+}
+
+.hud2__turn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.hud2__turn b {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber-hi);
+  line-height: 1;
+}
+.hud2__clock {
+  font-family: var(--f-data);
+  font-size: var(--t-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.hud2__clock[data-urgent='true'] {
+  color: var(--foundry-hi);
+}
+
+/* --- Metered rows ----------------------------------------------------------- */
+
+.hud2__meter {
+  margin-top: 7px;
+}
+.hud2__meterhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--f-data);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 3px;
+}
+.hud2__meterhead span:last-child {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Segmented cells. The ref fills heat amber and armour bone, and leaves spent
+   cells as empty outlines rather than dimming a continuous bar. */
+.hud2__cells {
+  display: flex;
+  gap: 2px;
+}
+.hud2__cell {
+  flex: 1;
+  height: 10px;
+  background: transparent;
+  border: 1px solid #34332e;
+}
+.hud2__cell[data-on='true'] {
+  background: #cdc7bd;
+  border-color: #cdc7bd;
+}
+.hud2__cells[data-tone='heat'] .hud2__cell[data-on='true'] {
+  background: var(--amber-hi);
+  border-color: var(--amber-hi);
+}
+.hud2__cells[data-tone='hot'] .hud2__cell[data-on='true'] {
+  background: var(--ember);
+  border-color: var(--ember);
+}
+.hud2__cells[data-tone='crit'] .hud2__cell[data-on='true'] {
+  background: var(--foundry-hi);
+  border-color: var(--foundry-hi);
+}
+.hud2__cells[data-tone='shield'] .hud2__cell[data-on='true'] {
+  background: var(--ion);
+  border-color: var(--ion);
+}
+
+/* --- Data rows -------------------------------------------------------------- */
+
+.hud2__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.hud2__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-family: var(--f-data);
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+}
+.hud2__row > span:first-child {
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.hud2__row > span:last-child {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hud2__row--amber > span:last-child {
+  color: var(--amber-hi);
+}
+
+/* --- Status chip ------------------------------------------------------------ */
+
+.hud2__chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: 1px solid #34332e;
+  font-family: var(--f-data);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.hud2__chip[data-tone='ok'] {
+  color: var(--coolant);
+  border-color: color-mix(in srgb, var(--coolant) 45%, transparent);
+}
+.hud2__chip[data-tone='bad'] {
+  color: var(--foundry-hi);
+  border-color: color-mix(in srgb, var(--foundry-hi) 55%, transparent);
+}
+.hud2__chip[data-tone='amber'] {
+  color: var(--amber-hi);
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+}
+
+/* --- Roster ----------------------------------------------------------------- */
+
+.hud2__roster {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+.hud2__unit {
+  display: grid;
+  grid-template-columns: 7px 1fr 52px 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  font-family: var(--f-data);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  text-align: left;
+}
+.hud2__unit:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.hud2__unit[data-active='true'] {
+  border-left-color: var(--amber);
+  background: rgb(191 115 32 / 0.12);
+  color: var(--ink);
+}
+.hud2__unit[data-dead='true'] {
+  opacity: 0.35;
+}
+.hud2__dot {
+  width: 7px;
+  height: 7px;
+}
+.hud2__unitname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.hud2__unitbar {
+  height: 5px;
+  background: #24231f;
+}
+.hud2__unitbar > i {
+  display: block;
+  height: 100%;
+}
+.hud2__unithp {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* --- Weapon list ------------------------------------------------------------- */
+
+.hud2__weapons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.hud2__weapon {
+  display: grid;
+  grid-template-columns: 15px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 6px;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: var(--f-data);
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  text-align: left;
+}
+.hud2__weapon:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.05);
+}
+.hud2__weapon[data-active='true'] {
+  border-color: var(--amber);
+  color: var(--amber-hi);
+}
+.hud2__weapon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.hud2__weapon > span:first-child {
+  color: var(--ink-3);
+}
+.hud2__weaponname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.hud2__weaponmeta {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* --- Fire block --------------------------------------------------------------- */
+
+.hud2__fire {
+  width: 100%;
+  padding: 11px;
+  background: var(--amber);
+  border: 0;
+  cursor: pointer;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #14140f;
+  transition: filter var(--dur-fast) var(--ease);
+}
+.hud2__fire:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.hud2__fire:disabled {
+  background: #2a2926;
+  color: var(--ink-dim);
+  cursor: not-allowed;
+}
+.hud2__acts {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+.hud2__acts .nf-btn {
+  flex: 1;
+  padding: 5px 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* --- Bottom strip ---------------------------------------------------------------
+   WIND left, the power scale right, both on the ref's flat warm-chrome plates. */
+
+.hud2__bottom {
+  position: absolute;
+  left: var(--s2);
+  bottom: var(--s2);
+  right: calc(var(--match-side-w) + var(--s4));
+  z-index: var(--z-hud);
+  display: flex;
+  align-items: stretch;
+  gap: var(--s2);
+  pointer-events: none;
+}
+.hud2__bottom > * {
+  pointer-events: auto;
+}
+.hud2__wind {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 9px var(--s4);
+  background: #0f1112;
+  border: 2px solid #201f1b;
+}
+.hud2__wind b {
+  font-family: var(--f-data);
+  font-size: var(--t-xl);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1;
+}
+.hud2__wind i {
+  font-style: normal;
+  color: var(--amber-hi);
+  font-family: var(--f-data);
+  font-size: var(--t-lg);
+}
+.hud2__scale {
+  flex: 1;
+  max-width: 470px;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 9px var(--s4);
+  background: #0f1112;
+  border: 2px solid #201f1b;
+}
+.hud2__scaletrack {
+  position: relative;
+  flex: 1;
+  height: 22px;
+}
+/* Tick rail plus the amber diamond marking current power. */
+.hud2__scaleline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 1px;
+  background: #40403a;
+}
+.hud2__scaletick {
+  position: absolute;
+  top: 3px;
+  width: 1px;
+  height: 9px;
+  background: #40403a;
+}
+.hud2__scalenum {
+  position: absolute;
+  top: 13px;
+  transform: translateX(-50%);
+  font-family: var(--f-data);
+  font-size: 9px;
+  color: var(--ink-dim);
+}
+.hud2__scalepip {
+  position: absolute;
+  top: 2px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  background: var(--amber-hi);
+  transform: rotate(45deg);
+}
+
+/* The camera fits the whole map, so on wide viewports there is letterbox below
+   the map's bottom edge where the renderer draws nothing. Left transparent it
+   shows raw page black and reads as a hole punched under the terrain; filling
+   it with the deepest strata tone makes it read as ground continuing into
+   shadow. */
+.matchhud__canvas {
+  background: #141210;
+}

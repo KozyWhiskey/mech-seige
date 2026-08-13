@@ -52,19 +52,19 @@ textarea {
 }
 
 a {
-  color: var(--amber);
+  color: var(--accent);
   text-decoration: none;
 }
 
 ::selection {
-  background: var(--amber);
+  background: var(--accent);
   color: var(--void);
 }
 
 /* --- Scrollbars: thin, mechanical ---------------------------------------- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--rivet) transparent;
+  scrollbar-color: var(--plate-steel) transparent;
 }
 *::-webkit-scrollbar {
   width: 10px;
@@ -74,12 +74,12 @@ a {
   background: rgba(0, 0, 0, 0.35);
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--rivet);
+  background: var(--plate-steel);
   border: 3px solid transparent;
   background-clip: content-box;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--amber-deep);
+  background: var(--foundry-deep);
   background-clip: content-box;
 }
 
@@ -88,54 +88,53 @@ a {
   outline: none;
 }
 :focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* --- The ambient plate: a faint industrial grid + vignette ---------------- */
+/* --- The ambient plate ----------------------------------------------------
+   The refs have no glowing grid and no coloured wash — the ground is flat
+   near-black and every bit of visual interest comes from the panels and the
+   painted art sitting on it. Anything brighter than this competes with the
+   art and is what made earlier passes read as a generic dark dashboard. */
 .app-root {
   position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
   isolation: isolate;
-  background:
-    radial-gradient(120% 90% at 50% -10%, rgba(255, 161, 43, 0.06), transparent 60%),
-    linear-gradient(180deg, var(--hull), var(--void) 70%);
+  background: var(--void);
 }
 
+/* Ground grain. A single fine noise tile at very low opacity — the refs are
+   painted, so a dead-flat digital black underneath them looks wrong. This is
+   texture at the edge of perception, not an effect. */
 .app-root::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  opacity: 0.5;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-  background-size: 48px 48px;
-  /* Sized so the fade never fully bottoms out to transparent before the
-     viewport edge — on tall/short viewports alike the grid should read as
-     covering the page, not cutting off partway down into flat black. */
-  mask-image: radial-gradient(160% 160% at 50% 0%, #000 45%, rgba(0, 0, 0, 0.35) 130%);
-  -webkit-mask-image: radial-gradient(160% 160% at 50% 0%, #000 45%, rgba(0, 0, 0, 0.35) 130%);
+    radial-gradient(circle at 17% 23%, rgba(255, 245, 230, 0.018) 0 1px, transparent 1px),
+    radial-gradient(circle at 63% 71%, rgba(255, 245, 230, 0.014) 0 1px, transparent 1px),
+    radial-gradient(circle at 89% 41%, rgba(255, 245, 230, 0.016) 0 1px, transparent 1px);
+  background-size: 71px 67px, 53px 59px, 97px 89px;
 }
 
-/* Scanlines. Deliberately at the edge of perception — this is texture, not
-   an effect. Suppressed entirely under reduced-motion + on the match canvas. */
+/* Vignette: the refs darken hard into every corner, which is what keeps the
+   centre panels reading as lit plates rather than flat rectangles. */
 .app-root::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.35;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.16) 3px,
-    rgba(0, 0, 0, 0) 4px
+  background: radial-gradient(
+    130% 110% at 50% 42%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.55) 100%
   );
 }
 
@@ -204,8 +203,8 @@ a {
   left: var(--s4);
   top: -100px;
   z-index: 999;
-  background: var(--amber);
-  color: var(--void);
+  background: var(--foundry);
+  color: #f5f0e8;
   padding: var(--s2) var(--s4);
   font-family: var(--f-display);
   text-transform: uppercase;

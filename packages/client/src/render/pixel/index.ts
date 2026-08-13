@@ -23,5 +23,6 @@ export { paintChassis } from './chassisPainter';
 export { paintWeaponOnMount, paintAimWeapon } from './weaponPainter';
 export { composeMechPixels, resolveLoadoutWeapons, weaponRef } from './compose';
 export { bakeToCollisionPixels } from './bake';
+export { outlineVoidRim } from './draw';
 export { withDisplayWeapons, DISPLAY_WEAPON_IDS } from './displayLoadouts';
 export { textureFromBuffer, paintBufferToCanvas } from './texture';

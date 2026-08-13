@@ -10,10 +10,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mech/sim": "workspace:*",
+    "@fontsource-variable/azeret-mono": "^5.3.0",
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource/saira-condensed": "^5.3.0",
+    "@mech/ai": "workspace:*",
     "@mech/content": "workspace:*",
     "@mech/protocol": "workspace:*",
-    "@mech/ai": "workspace:*",
+    "@mech/sim": "workspace:*",
     "pixi.js": "^8.6.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

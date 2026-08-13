@@ -4,6 +4,7 @@ import type { ChassisDef, MechSection, SectionState, SlotSize, WeaponDef, Weapon
 import {
   bakeToCollisionPixels,
   composeMechPixels,
+  outlineVoidRim,
   paintBufferToCanvas,
   weaponRef,
   withDisplayWeapons,
@@ -250,25 +251,27 @@ export function teamColor(team: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Mech silhouette — shared Oxblood Foundry pixel painter (hangar / lobby)
+// Mech silhouette — shared Neo Foundry pixel painter (hangar / lobby)
 // ---------------------------------------------------------------------------
 
 function parseAccent(accent: string): number {
   if (accent.startsWith('#') && accent.length >= 7) {
     return parseInt(accent.slice(1, 7), 16);
   }
-  // CSS vars / named — fall back to Field Terminal amber (team 0).
+  // CSS vars / named — fall back to Foundry Red (team 0).
   return TEAM_COLORS[0];
 }
 
 /**
  * Hangar / lobby mech preview. Same chassis + weapon painters as MatchRenderer
- * (Oxblood Foundry), scaled with nearest-neighbour into a DOM canvas.
+ * (Neo Foundry), scaled with nearest-neighbour into a DOM canvas.
+ * Unbaked path applies 2px Ink Void rim for sticker parity with match bake;
+ * optional `baked` uses collision-scale bake (MECH-VISUAL-SPEC §6.2).
  */
 export function MechSilhouette({
   chassis,
   heat = 0,
-  accent = 'var(--amber)',
+  accent = 'var(--foundry)',
   size = 240,
   destroyed = false,
   className = '',
@@ -348,10 +351,14 @@ export function MechSilhouette({
         const by = pivot.y - Math.floor(collision.barrel.h / 2);
         full.blit(collision.barrel, pivot.x, by);
       }
-    } else if (composed.worldMount.length > 0) {
-      const pivot = composed.aimPivot;
-      const by = pivot.y - Math.floor(composed.barrel.h / 2);
-      full.blit(composed.barrel, pivot.x, by);
+    } else {
+      if (composed.worldMount.length > 0) {
+        const pivot = composed.aimPivot;
+        const by = pivot.y - Math.floor(composed.barrel.h / 2);
+        full.blit(composed.barrel, pivot.x, by);
+      }
+      // Sticker cutout at native painter resolution (match uses bake rim).
+      outlineVoidRim(full, 2);
     }
 
     // Integer nearest-neighbour upscale; canvas sizes track class proportions.

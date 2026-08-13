@@ -1,8 +1,10 @@
 /**
  * The whole game's colour vocabulary, in one file.
  *
- * Art direction: **Oxblood Foundry** (docs/ART-DIRECTION.md) + GDD §9.
+ * Art direction: **Neo Foundry** (docs/ART-DIRECTION.md, docs/NEO-FOUNDRY-PROGRESS.md) + GDD §9.
  * Named world hexes are canonical — do not invent conflicting midtones.
+ * Phase 1 hex lock: armor Shade→Mid→Light (Ink Void outline-only), slate→ash sky, Powder Ash, Heat Amber.
+ * Phase 2: sticker mech painters + bake. Phase 3: terrain strata + powder VFX retune (this file owns hexes).
  */
 
 import { Material, MATERIAL_COUNT } from './sim-contract';
@@ -31,49 +33,67 @@ export function mixHex(a: number, b: number, t: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Oxblood Foundry — named world palette (docs/ART-DIRECTION.md §2)
+// Neo Foundry — named world palette (docs/ART-DIRECTION.md §2)
 // ---------------------------------------------------------------------------
 
 export const WORLD = {
-  /** Exterior outline, deep cavity shade, wreck interiors. */
-  plateVoid: 0x1a1b1f,
-  /** Primary armor midtone (charcoal hull). */
-  predatorSteel: 0x3d3d44,
-  /** Top-lit plate / bevel highlight. */
-  plateFacet: 0x5d5d66,
-  /** Desaturated maroon armor panels. */
-  oxblood: 0x6d2b31,
-  /** Warm mid of red armor ramps. */
-  crimsonHull: 0x8b3a3e,
+  /** Ink Void — exterior outline, deep cavities, wreck interiors (not steel albedo). */
+  plateVoid: 0x0b0c0f,
+  /** Plate Shade — armor shadow / underside (steel tone 1). */
+  plateShade: 0x2a2c32,
+  /** Plate Mid — primary flat armor midtone (steel tone 2). */
+  plateMid: 0x4a4d56,
+  /** Plate Light — top-lit flat facet (steel tone 3). */
+  plateLight: 0x6e727c,
+  /** @deprecated alias → Plate Shade (legacy Oxblood name). */
+  predatorSteel: 0x2a2c32,
+  /** @deprecated alias → Plate Light (legacy facet highlight name). */
+  plateFacet: 0x6e727c,
+  /** Deep foundry-red paint shade (paint ramp, not §2 named mid). */
+  oxblood: 0xa82828,
+  /** Foundry Red — primary paint / UI accent. */
+  crimsonHull: 0xe23d3d,
   /** Joints, pistons, ammo belts, ballistic barrel tips. */
   brassRivet: 0x8b7355,
-  /** Only concentrated mech emissive (sensor slit). */
-  visorBleed: 0xff1a1a,
-  /** Airborne dust, debris motes, horizon haze flecks. */
+  /** Visor Slit — concentrated mech emissive (= Foundry Red). */
+  visorBleed: 0xe23d3d,
+  /** Powder Ash — airborne dust, debris motes, haze flecks. */
   powderAsh: 0xd8d2c0,
 } as const;
 
 // ---------------------------------------------------------------------------
-// Sky / background — cold slate → bright powder horizon
+// Sky / background — Sky Slate zenith → Sky Ash horizon
 // ---------------------------------------------------------------------------
 
+/**
+ * Sky + backdrop, sampled from `art/refs/neo-foundry-battle-tiny.png`.
+ *
+ * The ref's sky is a cool blue-grey that washes out almost to white at the
+ * horizon — that brightness is load-bearing, because it's the only thing that
+ * makes near-black mechs read at match scale.
+ *
+ * The distant ruins are **pale**, not dark: hazy light silhouettes standing
+ * a shade under the sky, so they sit behind the terrain instead of competing
+ * with it. Dark ridge layers (the previous values) read as hills in front of
+ * the sky rather than a city dissolving into haze.
+ */
 export const SKY = {
-  /** Cold slate zenith. */
-  high: 0x2a3038,
-  /** Cool mid band. */
-  mid: 0x5a6570,
-  /** Bright powder horizon — lightest band so dark mechs punch. */
-  low: 0xd8d2c0,
-  /** Muted foundry sun (desaturated Brass Rivet blowout, not cream pastoral). */
-  sun: 0xc4b49a,
-  /** Flat low-chroma ridge silhouettes, back → front. */
-  ridges: [0x3d3d44, 0x2c2d32, 0x1a1b1f] as const,
+  /** Cool upper sky. */
+  high: 0x687b8a,
+  /** Mid band. */
+  mid: 0xa7b5bd,
+  /** Bright hazy horizon so dark mechs punch. */
+  low: 0xcfd6d9,
+  /** Muted foundry sun (desaturated, not cream pastoral). */
+  sun: 0xdfe4e6,
+  /** Hazy industrial ruins, far → near. Each steps down out of the haze. */
+  ridges: [0xb9c2c6, 0xa2acb2, 0x8b959c] as const,
   /** Powder Ash motes. */
   dust: WORLD.powderAsh,
 } as const;
 
 // ---------------------------------------------------------------------------
-// Terrain strata — ash-brown, cool grey, scrap oxblood (never lush / candy)
+// Terrain strata — ash-brown, cool grey, scrap foundry red (never lush / candy)
 // ---------------------------------------------------------------------------
 
 export interface MaterialPalette {
@@ -93,48 +113,52 @@ export interface MaterialPalette {
 
 export const MATERIALS: Record<number, MaterialPalette> = {
   [Material.Air]: { base: 0x000000, deep: 0x000000, edge: 0x000000, debris: 0x000000, strata: 0, grain: 0 },
-  // Powder-stained ash soil — foundry yard, not garden dirt / candy sand.
+  // Ash spoil. Sampled from the battle-tiny ref, whose ground is a warm
+  // near-black with only a narrow lit face — the previous cool slate base and
+  // near-white `edge` produced a bright tan piping along every surface, which
+  // was the loudest wrong note in the match view. Edges are now a warm lit lip
+  // a couple of steps above the base, not a bone highlight.
   [Material.Dirt]: {
-    base: 0x6a5a48, // ash-brown mid (leans Powder Ash, not wet mud)
-    deep: 0x3a2e24,
-    edge: 0xc4b8a0, // Powder Ash lip — reads as dry dust crust
-    debris: 0xd8d2c0, // Powder Ash ejecta
-    strata: 0.95,
-    grain: 0.7,
+    base: 0x4a4238, // warm ash mid (ref lit face #625747 sits above this)
+    deep: 0x241f19, // charcoal shelf in crater walls
+    edge: 0x6e6252, // sunlit crust lip, still inside the earth ramp
+    debris: WORLD.powderAsh,
+    strata: 0.92,
+    grain: 0.68,
   },
-  // Cool grey strata — Predator Steel family.
+  // Compacted spoil and buried slag — the darkest large mass on the board.
   [Material.Rock]: {
-    base: 0x4a4a52,
-    deep: 0x2e2e34,
-    edge: 0x5d5d66, // Plate Facet
-    debris: 0x3d3d44,
-    strata: 0.55,
-    grain: 0.28,
+    base: 0x2e2c29,
+    deep: 0x171615,
+    edge: 0x4a463e,
+    debris: WORLD.plateShade,
+    strata: 0.6,
+    grain: 0.3,
   },
-  // Stratified scrap — oxblood rust plates in the fill.
+  // Stratified scrap — oxidised, sooty. Reads as buried wreckage, not paint.
   [Material.Scrap]: {
-    base: 0x5a3838,
-    deep: 0x3a2224,
-    edge: 0x8b3a3e, // Crimson Hull fleck
-    debris: 0x6d2b31, // Oxblood
-    strata: 0.35,
-    grain: 0.72,
+    base: 0x4a2a22,
+    deep: 0x241211,
+    edge: 0x8a4030,
+    debris: WORLD.oxblood,
+    strata: 0.4,
+    grain: 0.78,
   },
-  // Slab concrete — cool industrial apron.
+  // Slab concrete — pale industrial apron, the one cool material left.
   [Material.Concrete]: {
-    base: 0x7a7b76,
-    deep: 0x52534e,
-    edge: 0xb0b1aa,
-    debris: 0x8a8b86,
-    strata: 0.22,
-    grain: 0.16,
+    base: 0x575552,
+    deep: 0x333130,
+    edge: 0x8a8781,
+    debris: 0x7a8088,
+    strata: 0.2,
+    grain: 0.14,
   },
-  // Map floor — Plate Void.
+  // Map floor — Ink Void.
   [Material.Bedrock]: {
-    base: 0x1a1b1f,
-    deep: 0x121316,
-    edge: 0x3d3d44, // Predator Steel
-    debris: 0x2a2b30,
+    base: WORLD.plateVoid,
+    deep: 0x07080a,
+    edge: WORLD.plateShade,
+    debris: 0x1a1d24,
     strata: 0.1,
     grain: 0.12,
   },
@@ -183,7 +207,7 @@ export function debrisColor(mat: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Mech tones — Plate Void → Predator Steel → Plate Facet
+// Mech tones — Plate Shade → Plate Mid → Plate Light (≤3 steel; Ink Void outline-only)
 // ---------------------------------------------------------------------------
 
 /**
@@ -191,30 +215,30 @@ export function debrisColor(mat: number): number {
  * stencil strips — never full-body neon.
  */
 export const MECH_TONES = {
-  base: WORLD.predatorSteel,
-  plate: WORLD.plateFacet,
-  shade: WORLD.plateVoid,
-  /** Sensor slit — Visor Bleed. Only concentrated mech emissive in albedo. */
+  base: WORLD.plateMid,
+  plate: WORLD.plateLight,
+  shade: WORLD.plateShade,
+  /** Sensor slit — Visor Slit. Only concentrated mech emissive in albedo. */
   glass: WORLD.visorBleed,
   /** Blackened, destroyed section. */
-  charred: 0x121316,
+  charred: 0x0a0b0d,
   /** Exposed torn metal — Brass Rivet shadow. */
   torn: 0x5a4a3e,
-  /** Heat glow ramp (vents/radiators), cool -> critical. */
-  heatCool: 0x8a3a10,
-  heatHot: 0xff7a1a,
+  /** Heat glow ramp (vents/radiators), cool -> Heat Amber -> critical. */
+  heatCool: 0x8a5010,
+  heatHot: 0xf0a020,
   heatCritical: 0xfff0b0,
-  /** Oxblood paint panel (optional kit accent). */
+  /** Foundry-red paint panel (optional kit accent). */
   oxblood: WORLD.oxblood,
   crimsonHull: WORLD.crimsonHull,
   brassRivet: WORLD.brassRivet,
 } as const;
 
-/** Team accents — stencil strips / fin flashes only (never full-body fill). */
+/** Team accents — stencil strips / fin flashes only (never full-body neon). */
 export const TEAM_COLORS: readonly number[] = [
-  0xf0a52a, // amber (Field Terminal signal)
+  0xe23d3d, // foundry red (team 1 / UI accent family)
   0x3fa9f5, // signal blue
-  0xe8503a, // rust red
+  0xf0a020, // Heat Amber warning (heat-family, not primary chrome)
   0x54c98a, // acid green
   0xb87ce8, // violet
   0xe8d24a, // sulphur
@@ -251,7 +275,7 @@ export const UI = {
   reticle: 0xffffff,
   powerLow: 0x5ad07a,
   powerMid: 0xf0c93a,
-  powerHigh: 0xe8503a,
+  powerHigh: 0xe23d3d,
   damageNormal: 0xffe9b0,
   damageDirect: 0xffd23f,
   damageLegs: 0x9fd0ff,
@@ -262,9 +286,10 @@ export const UI = {
   shield: 0x74d8ff,
 } as const;
 
+/** Restrained powder-industrial VFX — ash trails, ember flashes; no candy neon. */
 export const FAMILY_COLORS: Record<string, { core: number; trail: number; flash: number }> = {
-  ballistic: { core: 0xffd9a0, trail: 0xb8b2a6, flash: 0xffc55c },
-  energy: { core: 0xc8f4ff, trail: 0x4fc3ff, flash: 0xa8ecff },
-  missile: { core: 0xffb27a, trail: 0x8f8b84, flash: 0xff8f4a },
-  utility: { core: 0xa8ffd8, trail: 0x6fd8ac, flash: 0xc4ffe8 },
+  ballistic: { core: 0xe8c090, trail: 0xa8a296, flash: 0xf0a020 }, // warm powder / Heat Amber flash
+  energy: { core: 0xb0d8e8, trail: 0x6a9ab0, flash: 0xc8e4f0 }, // cool hard core, short trail
+  missile: { core: 0xe09860, trail: 0x7a7670, flash: 0xe07040 }, // ember + soot trail
+  utility: { core: 0x90c8b0, trail: 0x6a9888, flash: 0xb0dcc8 }, // soft functional, not party-lights
 };

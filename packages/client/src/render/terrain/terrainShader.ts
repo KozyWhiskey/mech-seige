@@ -1,15 +1,16 @@
 /**
- * Terrain fragment shader — Oxblood Foundry pixel strata.
+ * Terrain fragment shader — Neo Foundry pixel strata (docs/ART-DIRECTION.md §6).
  *
  * The terrain is ONE textured quad. The material mask (`TerrainState.solid`, one byte per
  * pixel) lives in an R8 texture; a tiny 8x4 RGBA palette texture carries the per-material
  * colours so adding a material never touches shader source.
  *
- * Look (docs/ART-DIRECTION.md §6 + GDD §9):
- *   - hard quantized strata bands (no soft gradients)
+ * Look:
+ *   - hard quantized ash strata bands (no soft gradients)
+ *   - Powder Ash dust crust at ground contact (depth ≤ 3)
  *   - 1–2px hard top edge cap; craters expose `deep`
+ *   - near-surface seams damped (depth ≤ 4) so feet don't melt into candy banding
  *   - grain as ash/metal grit flecks at pixel scale — not fbm noise soup
- *   - material tells: dirt ash grit, scrap oxblood flecks, concrete slab seams, rock facets
  *
  * Depth is measured with a coarse-then-fine upward probe rather than a precomputed distance
  * field: ~20 texel fetches, correct the instant the mask is uploaded.
@@ -123,26 +124,27 @@ void main() {
 
     float depth = depthAbove(px);
 
-    // --- quantized strata ---------------------------------------------------
-    // Discrete depth bands (4 steps) + horizontal stratum index. Band boundaries
-    // are hard (floor), with 1px integer wobble so shelves read hand-cut, not soft.
+    // --- quantized ash strata ------------------------------------------------
+    // Discrete depth bands + horizontal stratum index. Hard floors (no softstep).
+    // Slightly deeper band spacing so crater cross-sections stay readable.
     float bandWobble = step(0.55, hash21(vec2(float(px.x), 17.0))) * 2.0
                      + step(0.72, hash21(vec2(float(px.x), 31.0)));
-    float bandY = floor((float(px.y) + bandWobble) / 14.0);
-    float depthStep = floor(clamp(depth / 36.0, 0.0, 3.999)); // 0..3
+    float bandY = floor((float(px.y) + bandWobble) / 16.0);
+    float depthStep = floor(clamp(depth / 32.0, 0.0, 4.999)); // 0..4 — clearer ash shelves
     float bandJitter = step(0.5, hash21(vec2(bandY, 3.7)));
-    float strataT = clamp((depthStep + bandJitter) * 0.28, 0.0, 1.0);
-    vec3 col = mix(base, deep, strataT * max(prm.x, 0.4));
+    float strataT = clamp((depthStep + bandJitter) * 0.22, 0.0, 1.0);
+    vec3 col = mix(base, deep, strataT * max(prm.x, 0.45));
 
-    // Hard 1px seam on stratum boundaries (not smoothstep).
-    float seamCell = mod(float(px.y) + bandWobble, 14.0);
+    // Hard 1px seam on stratum boundaries — damped near the surface lip.
+    float seamCell = mod(float(px.y) + bandWobble, 16.0);
+    float seamDamp = depth <= 4.0 ? mix(0.15, 1.0, clamp(depth / 4.0, 0.0, 1.0)) : 1.0;
     if (seamCell < 1.0 && prm.x > 0.15) {
-        col *= 0.82;
+        col *= mix(1.0, 0.78, seamDamp);
     }
-    // Depth-step contact line — crater cross-section read.
-    float depthInBand = mod(depth, 36.0);
+    // Depth-step contact line — crater cross-section read (also damp near lip).
+    float depthInBand = mod(depth, 32.0);
     if (depthInBand < 1.5 && depth > 2.0) {
-        col *= 0.85;
+        col *= mix(1.0, 0.82, seamDamp);
     }
 
     // --- grit (ash / metal flecks) ------------------------------------------
@@ -152,19 +154,19 @@ void main() {
     float gritAmt = prm.y;
 
     if (m == MAT_DIRT) {
-        // Volcanic / powder ash grit: sparse dark + rare Powder Ash highlight.
-        if (g0 < 0.22 * gritAmt) col *= 0.78;
-        if (g1 > 1.0 - 0.06 * gritAmt) col = mix(col, edge, 0.55);
+        // Powder ash grit: sparse dark + rare Powder Ash highlight.
+        if (g0 < 0.2 * gritAmt) col *= 0.76;
+        if (g1 > 1.0 - 0.07 * gritAmt) col = mix(col, edge, 0.5);
     } else if (m == MAT_SCRAP) {
-        // Metallic scrap flecks — Oxblood / Crimson Hull chips via edge channel.
-        if (g0 < 0.18 * gritAmt) col *= 0.70;
-        if (g1 > 1.0 - 0.10 * gritAmt) col = mix(col, edge, 0.85);
-        // Occasional brass-ish warm glint (edge already scrap-warm in palette).
-        if (hash21(vec2(px) + 41.0) > 0.97) col = mix(col, edge, 0.95);
+        // Metallic scrap flecks — Foundry Red / dark scrap chips via edge channel.
+        // Slightly denser so scrap reads on dirt-heavy proving maps (~1/20).
+        if (g0 < 0.2 * gritAmt) col *= 0.68;
+        if (g1 > 1.0 - 0.12 * gritAmt) col = mix(col, edge, 0.88);
+        if (hash21(vec2(px) + 41.0) > 0.955) col = mix(col, edge, 0.95);
     } else if (m == MAT_ROCK) {
         // Cool facet chips.
-        if (g0 < 0.14 * gritAmt) col *= 0.82;
-        if (g1 > 1.0 - 0.05 * gritAmt) col = mix(col, edge, 0.4);
+        if (g0 < 0.14 * gritAmt) col *= 0.8;
+        if (g1 > 1.0 - 0.05 * gritAmt) col = mix(col, edge, 0.38);
     } else if (m == MAT_CONCRETE) {
         // Slab seams every ~10px — hard horizontal rules, low grit.
         if (mod(float(px.y), 10.0) < 1.0) col *= 0.88;
@@ -174,29 +176,38 @@ void main() {
         if (g0 < 0.10 * gritAmt) col *= 0.80;
     }
 
+    // --- Powder Ash dust crust (ground-contact strip) -----------------------
+    // Within ~3px of air: bias toward edge (Powder Ash lip on dirt) so dark sticker
+    // mechs punch and feet don't lose Void against warm ash-brown fill.
+    if (depth <= 3.0 && (m == MAT_DIRT || m == MAT_ROCK || m == MAT_CONCRETE)) {
+        float crust = 1.0 - clamp((depth - 1.0) / 2.0, 0.0, 1.0);
+        float mixAmt = (m == MAT_DIRT ? 0.42 : 0.28) * crust;
+        col = mix(col, edge, mixAmt);
+    }
+
     // --- top edge cap (hard 1–2px) ------------------------------------------
     float wobble = step(0.5, hash21(vec2(float(px.x) * 0.37, 11.0)));
     float capDepth = 1.0 + wobble; // 1 or 2 px
     float cap = depth <= capDepth ? 1.0 : 0.0;
     col = mix(col, edge, cap * 0.95);
 
-    // Hard contact shadow under the lip (1–3px band, stepped).
+    // Hard contact shadow under the lip (1–3px band, stepped) — damp candy seam look.
     if (depth > capDepth && depth <= capDepth + 3.0) {
-        col *= 0.84;
+        col *= 0.86;
     }
 
     // --- side / underside definition ---------------------------------------
     float side = sideExposure(px);
     if (cap < 0.5) {
         col *= 1.0 - side * 0.28;
-        if (side > 0.5) col = mix(col, edge, 0.12);
+        if (side > 0.5) col = mix(col, edge, 0.1);
     }
 
     // Stepped top-down light (2 levels) — no soft depth gradient.
-    col *= depth < 48.0 ? 1.0 : 0.90;
+    col *= depth < 48.0 ? 1.0 : 0.88;
 
     // Tiny idle shimmer — amplitude kept below perceptible soft glow.
-    col *= 1.0 + sin(world.x * 0.03 + uTime * 0.25) * 0.004;
+    col *= 1.0 + sin(world.x * 0.03 + uTime * 0.25) * 0.003;
 
     finalColor = vec4(col, 1.0);
 }

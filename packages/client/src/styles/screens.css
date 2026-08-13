@@ -1,6 +1,7 @@
 /* ==========================================================================
    Screen layouts — everything that isn't a reusable component (that's
    ui.css). One section per screen family, in router order.
+   Neo Foundry: flat panels, thick ink edges, hard offset shadows.
    ========================================================================== */
 
 /* --- Command bar ------------------------------------------------------- */
@@ -10,8 +11,7 @@
   gap: var(--s4);
   padding: var(--s3) var(--s4);
   border-bottom: var(--edge);
-  background: rgba(6, 7, 9, 0.7);
-  backdrop-filter: blur(6px);
+  background: var(--hull);
   flex: none;
 }
 .cmdbar__brand {
@@ -50,8 +50,8 @@
   color: var(--ink);
 }
 .cmdbar__link[aria-current='page'] {
-  color: var(--amber);
-  border-bottom-color: var(--amber);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 .cmdbar__pilot {
   margin-left: auto;
@@ -69,9 +69,9 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  background: rgba(255, 161, 43, 0.12);
-  border: 1px solid var(--amber);
-  color: var(--amber);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 2px solid var(--accent);
+  color: var(--accent);
   font-size: var(--t-xs);
   font-weight: 700;
   flex: none;
@@ -98,7 +98,7 @@
   font-size: var(--t-sm);
 }
 .salvage__mark {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 /* --- Screen frame -------------------------------------------------------- */
@@ -135,13 +135,13 @@
   padding: 0;
 }
 .backlink:hover {
-  color: var(--amber);
+  color: var(--accent);
 }
 .linkbtn {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--amber);
+  color: var(--accent);
   font-family: inherit;
   font-size: inherit;
   cursor: pointer;
@@ -174,7 +174,7 @@
   letter-spacing: var(--track-display);
 }
 .wordmark__siege {
-  color: var(--amber);
+  color: var(--accent);
   letter-spacing: var(--track-display);
 }
 .wordmark--sm .wordmark__text { font-size: var(--t-sm); }
@@ -262,7 +262,7 @@
   letter-spacing: var(--track-display);
 }
 .auth__headline span {
-  color: var(--amber);
+  color: var(--accent);
 }
 .auth__sub {
   max-width: 46ch;
@@ -277,14 +277,14 @@
 .auth__pitch li {
   display: flex;
   gap: var(--s3);
-  border-left: 2px solid var(--rivet);
+  border-left: 2px solid var(--plate-steel);
   padding-left: var(--s3);
 }
 .auth__pitchk {
   flex: none;
   width: 100px;
   font-family: var(--f-display);
-  color: var(--amber);
+  color: var(--accent);
   text-transform: uppercase;
   font-size: var(--t-xs);
   letter-spacing: var(--track-stencil);
@@ -396,7 +396,7 @@
   font-size: var(--t-xs);
 }
 li[data-state='now'] .stepper__n {
-  color: var(--amber);
+  color: var(--accent);
 }
 li[data-state='done'] .stepper__n {
   color: var(--coolant);
@@ -417,17 +417,19 @@ li[data-state='done'] .stepper__n {
 .chassis-card {
   text-align: left;
   background: var(--plate);
-  border: 1px solid var(--rivet);
+  border: var(--border-w) solid var(--ink-line);
+  box-shadow: var(--shadow-plate);
   padding: var(--s4);
   cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 .chassis-card:hover {
-  border-color: var(--amber-deep);
+  border-color: var(--foundry-deep);
 }
 .chassis-card[aria-pressed='true'] {
-  border-color: var(--amber);
-  box-shadow: var(--glow-amber);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-plate);
 }
 .chassis-card__art {
   display: flex;
@@ -484,13 +486,14 @@ li[data-state='done'] .stepper__n {
   width: 68px;
   height: 68px;
   flex: none;
-  background: rgba(255, 161, 43, 0.1);
-  border: 2px solid var(--amber);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 3px solid var(--accent);
+  box-shadow: var(--shadow-plate);
 }
 .dossier__lvlnum {
   font-size: var(--t-2xl);
   font-weight: 700;
-  color: var(--amber);
+  color: var(--accent);
   line-height: 1;
 }
 .dossier__lvllabel {
@@ -516,8 +519,8 @@ li[data-state='done'] .stepper__n {
   align-items: center;
   gap: var(--s4);
   padding: var(--s3) var(--s4);
-  background: rgba(255, 161, 43, 0.06);
-  border-left: 3px solid var(--amber);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-left: 4px solid var(--accent);
 }
 .baywrap {
   display: flex;
@@ -537,7 +540,7 @@ li[data-state='done'] .stepper__n {
   left: 10%;
   right: 10%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--rivet), transparent);
+  background: linear-gradient(90deg, transparent, var(--plate-steel), transparent);
 }
 .bay__data {
   flex: 1;
@@ -560,7 +563,7 @@ li[data-state='done'] .stepper__n {
   gap: var(--s2);
   padding: 6px var(--s2);
   background: rgba(0, 0, 0, 0.25);
-  border-left: 2px solid var(--rivet);
+  border-left: 2px solid var(--plate-steel);
 }
 .hardpoint-strip__name {
   margin-right: var(--s2);
@@ -578,22 +581,23 @@ li[data-state='done'] .stepper__n {
   gap: 4px;
   padding: var(--s4);
   background: var(--plate);
-  border: 1px solid var(--rivet);
+  border: var(--border-w) solid var(--ink-line);
+  box-shadow: var(--shadow-plate);
   color: var(--ink);
   cursor: pointer;
   text-align: left;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 .routecard:hover {
-  border-color: var(--amber-deep);
+  border-color: var(--foundry-deep);
   background: var(--plate-hi);
 }
 .routecard--primary {
-  border-color: var(--amber);
-  background: linear-gradient(180deg, rgba(255, 161, 43, 0.1), transparent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--plate));
 }
 .routecard__index {
-  color: var(--amber);
+  color: var(--accent);
   font-size: var(--t-xs);
 }
 .routecard__title {
@@ -609,7 +613,7 @@ li[data-state='done'] .stepper__n {
   position: absolute;
   right: var(--s4);
   top: var(--s4);
-  color: var(--amber);
+  color: var(--accent);
 }
 .statgrid {
   display: grid;
@@ -643,15 +647,15 @@ li[data-state='done'] .stepper__n {
   flex-direction: column;
   gap: 2px;
   padding: var(--s2) var(--s3);
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--rivet);
+  background: var(--hull);
+  border: 2px solid var(--plate-steel);
   color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
 .presetslot[data-active='true'] {
-  border-color: var(--amber);
-  background: rgba(255, 161, 43, 0.1);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .presetslot--empty {
   border-style: dashed;
@@ -663,14 +667,15 @@ li[data-state='done'] .stepper__n {
   align-items: center;
   gap: 4px;
   padding: var(--s3);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--rivet);
+  background: var(--hull);
+  border: var(--border-w) solid var(--ink-line);
+  box-shadow: var(--shadow-plate);
   cursor: pointer;
   text-align: center;
 }
 .chassis-col[data-active='true'] {
-  border-color: var(--amber);
-  box-shadow: var(--glow-amber);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-plate);
 }
 .chassis-col[data-locked='true'] {
   opacity: 0.45;
@@ -681,16 +686,16 @@ li[data-state='done'] .stepper__n {
   align-items: center;
   gap: var(--s3);
   padding: var(--s2) var(--s3);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--rivet);
-  border-left: 3px solid transparent;
+  background: var(--hull);
+  border: 2px solid var(--plate-steel);
+  border-left: 4px solid transparent;
   color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
 .hardpoint-row[data-active='true'] {
-  border-left-color: var(--amber);
-  background: rgba(255, 161, 43, 0.06);
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .hardpoint-row__name {
   margin-right: var(--s2);
@@ -707,14 +712,14 @@ li[data-state='done'] .stepper__n {
   align-items: center;
   gap: var(--s3);
   padding: var(--s3);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--rivet);
+  background: var(--hull);
+  border: 2px solid var(--plate-steel);
   color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
 .weapon-row:hover {
-  border-color: var(--amber-deep);
+  border-color: var(--foundry-deep);
 }
 .weapon-row[data-locked='true'] {
   opacity: 0.5;
@@ -771,7 +776,7 @@ li[data-state='done'] .stepper__n {
   font-size: var(--t-3xl);
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: var(--amber);
+  color: var(--accent);
 }
 .countdown {
   margin-top: var(--s4);
@@ -781,7 +786,7 @@ li[data-state='done'] .stepper__n {
 }
 .countdown__n {
   font-size: var(--t-2xl);
-  color: var(--amber);
+  color: var(--accent);
 }
 .lobby-row {
   display: flex;
@@ -789,7 +794,7 @@ li[data-state='done'] .stepper__n {
   gap: var(--s3);
   padding: var(--s2) var(--s3);
   background: rgba(0, 0, 0, 0.25);
-  border-left: 2px solid var(--rivet);
+  border-left: 2px solid var(--plate-steel);
 }
 .lobby-row__team {
   width: 8px;
@@ -894,7 +899,7 @@ li[data-state='done'] .stepper__n {
   display: inline-block;
   font-size: var(--t-lg);
   line-height: 1;
-  color: var(--amber);
+  color: var(--ink-2);
 }
 .windbanner__val {
   font-size: var(--t-xl);
@@ -923,15 +928,15 @@ li[data-state='done'] .stepper__n {
   animation: hazard-crawl 700ms linear infinite, pulse-alert 700ms ease-in-out infinite;
 }
 @keyframes pulse-alert {
-  50% { box-shadow: 0 0 18px -2px var(--alert); }
+  50% { box-shadow: 4px 4px 0 var(--alert); }
 }
 .matchhud__callout {
   position: absolute;
   top: calc(var(--s4) + 52px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--amber);
-  color: #16100a;
+  background: var(--foundry);
+  color: var(--ink);
   padding: 6px var(--s5);
   font-family: var(--f-display);
   font-weight: 700;
@@ -971,6 +976,8 @@ li[data-state='done'] .stepper__n {
 .killfeed__row[data-accent='amber'] { border-left-color: var(--amber); color: #ffdca8; }
 .killfeed__row[data-accent='ok'] { border-left-color: var(--coolant); }
 .killfeed__row[data-accent='ion'] { border-left-color: var(--ion); }
+/* Shield / info — store historically emitted cyan; ion is Foundry Terminal safe */
+.killfeed__row[data-accent='cyan'] { border-left-color: var(--ion); color: #b8d4ff; }
 .popupfeed {
   position: absolute;
   right: calc(300px + var(--s5));
@@ -1002,7 +1009,7 @@ li[data-state='done'] .stepper__n {
   flex-direction: column;
   gap: var(--s3);
   padding: var(--s5) var(--s4);
-  background: rgba(6, 7, 9, 0.85);
+  background: var(--hull);
   border-left: var(--edge);
   overflow-y: auto;
   z-index: var(--z-hud);
@@ -1012,8 +1019,9 @@ li[data-state='done'] .stepper__n {
   flex-direction: column;
   gap: var(--s2);
   padding: var(--s3);
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--plate);
   border: var(--edge);
+  box-shadow: var(--shadow-plate);
 }
 .mechcard__vitals {
   display: flex;
@@ -1044,9 +1052,9 @@ li[data-state='done'] .stepper__n {
   align-items: center;
   gap: var(--s2);
   padding: 6px var(--s2);
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--rivet);
-  border-left: 3px solid transparent;
+  background: var(--hull);
+  border: 2px solid var(--plate-steel);
+  border-left: 4px solid transparent;
   color: var(--ink);
   cursor: pointer;
   text-align: left;
@@ -1061,8 +1069,8 @@ li[data-state='done'] .stepper__n {
   opacity: 0.85;
 }
 .weaponpicker__slot[data-active='true'] {
-  border-left-color: var(--amber);
-  background: rgba(255, 161, 43, 0.08);
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .weaponpicker__slot[data-dry='true'] {
   border-left-color: var(--alert);
@@ -1103,8 +1111,8 @@ li[data-state='done'] .stepper__n {
   background: rgba(255, 255, 255, 0.05);
 }
 .roster__row[data-active='true'] {
-  background: rgba(255, 161, 43, 0.1);
-  border-color: var(--amber);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: var(--accent);
   color: var(--ink);
 }
 .roster__row[data-inspected='true'] {
@@ -1130,8 +1138,8 @@ li[data-state='done'] .stepper__n {
   margin-left: 4px;
   padding: 0 3px;
   font-size: 8px;
-  color: var(--amber);
-  border: 1px solid var(--amber);
+  color: var(--accent);
+  border: 1px solid var(--accent);
 }
 .roster__bars {
   display: flex;
@@ -1187,7 +1195,7 @@ li[data-state='done'] .stepper__n {
   gap: var(--s2);
   margin-top: var(--s2);
   padding: 4px 8px;
-  border-left: 2px solid var(--rivet-soft);
+  border-left: 2px solid var(--ink-line-2);
   background: rgba(255, 255, 255, 0.03);
 }
 .lastshot__k {
@@ -1243,8 +1251,8 @@ li[data-state='done'] .stepper__n {
 .bindkey {
   min-width: 90px;
   padding: 4px var(--s3);
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--rivet);
+  background: var(--hull);
+  border: 2px solid var(--plate-steel);
   color: var(--ink);
   font-family: var(--f-data);
   font-size: var(--t-xs);
@@ -1270,7 +1278,7 @@ li[data-state='done'] .stepper__n {
   position: relative;
   height: 10px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--rivet-soft);
+  border: 1px solid var(--ink-line-2);
   overflow: hidden;
 }
 .heatbar--compact .heatbar__track {
@@ -1333,7 +1341,7 @@ li[data-state='done'] .stepper__n {
   flex: 1;
   height: 6px;
   background: rgba(0, 0, 0, 0.5);
-  border: 1px solid var(--rivet-soft);
+  border: 1px solid var(--ink-line-2);
   overflow: hidden;
 }
 .pip__fill {
@@ -1377,13 +1385,13 @@ li[data-state='done'] .stepper__n {
   font-family: var(--f-data);
   font-size: 10px;
   font-weight: 700;
-  border: 1px solid var(--rivet);
+  border: 1px solid var(--plate-steel);
   color: var(--ink-3);
 }
 .slotbadge[data-filled='y'] {
-  border-color: var(--amber);
-  color: var(--amber);
-  background: rgba(255, 161, 43, 0.08);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 /* --- Empty-state helper on unstyled routes -------------------------------- */

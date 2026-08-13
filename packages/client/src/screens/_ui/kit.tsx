@@ -187,7 +187,7 @@ export function Meter({
     >
       <div
         className="meter__fill"
-        style={{ width: `${pct}%`, background: color ?? 'var(--amber)' }}
+        style={{ width: `${pct}%`, background: color ?? 'var(--foundry)' }}
       />
     </div>
   );

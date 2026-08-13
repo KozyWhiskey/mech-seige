@@ -51,7 +51,7 @@ export function CommandBar() {
             <span className="pilotchip__xp">
               <Meter
                 value={xpPct}
-                color="var(--amber)"
+                color="var(--foundry)"
                 label={`${profile.xp} of ${profile.xpToNext} XP to level ${profile.level + 1}`}
               />
             </span>

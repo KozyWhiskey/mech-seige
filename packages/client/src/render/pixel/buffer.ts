@@ -237,7 +237,7 @@ export class PixelBuffer {
    * get bridged across limbs. Void pixels are preserved and excluded from
    * connectivity.
    */
-  dilateOpaquePerComponent(radius = 1, voidHex = 0x1a1b1f): void {
+  dilateOpaquePerComponent(radius = 1, voidHex = 0x0b0c0f): void {
     const r = Math.max(0, radius | 0);
     if (r === 0) return;
     const { w, h, data } = this;

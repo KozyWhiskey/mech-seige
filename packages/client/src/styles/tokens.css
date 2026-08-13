@@ -1,75 +1,120 @@
 /* ==========================================================================
    MECH SIEGE — Design tokens
-   Direction: "Field Terminal". The interface is the mech's own diagnostic
-   console: gunmetal plate, stencilled labels, amber warning accents, hazard
-   chevrons. Notched corners, hairline bevels, monospace for anything numeric.
+   Direction: "Neo Foundry", canon = the painted refs in
+   packages/client/public/art/refs/neo-foundry-*.png.
+
+   Every colour below is SAMPLED from those refs (modal colour of a flat fill
+   region), not chosen by eye. If you change one, re-sample the ref first —
+   the whole point of this file is that the UI and the concept art agree.
+
+   The refs are warm, near-black, and rusty: page ground sits at #000–#0A,
+   panels are barely lifted off it, and the accent is an oxidised
+   #AE1207 rather than a bright signal red. Amber carries selection and the
+   primary CTA (see the hangar ref's active chassis row and DEPLOY button);
+   it is no longer heat-only.
    ========================================================================== */
 
 :root {
   /* Width of the in-match right sidebar. The battlefield canvas is inset by
      this, so the camera's whole-map fit is computed against the area the
      player can actually see rather than the full window. */
-  --match-side-w: 300px;
+  --match-side-w: 320px;
 
-  /* --- Surfaces (dark gunmetal stack, cool-shifted) --------------------- */
-  --void: #07080a;
-  --hull: #0e1116;
-  --plate: #151a21;
-  --plate-hi: #1d232c;
-  --plate-lift: #262e39;
-  --rivet: #313b48;
-  --rivet-soft: #232b35;
+  /* --- Ground & surfaces ------------------------------------------------
+     Sampled: page outer bg #000000/#010101, panel body #090A0A, header band
+     #010101, raised row #181816, card body #14140F, plate button #3D3C38. */
+  --void: #000000; /* page ground — the refs really are this black */
+  --hull: #010101; /* panel header bands, deep frame interiors */
+  --plate-deep: #060707; /* recessed wells, inputs */
+  --plate: #090a0a; /* default panel body */
+  --plate-warm: #14140f; /* weapon card body (warmer, olive-black) */
+  --plate-hi: #181816; /* raised / alternating rows */
+  --plate-lift: #23231f; /* hover lift */
+  --plate-steel: #3d3c38; /* painted steel button face (chassis rows) */
+  --plate-steel-hi: #55534c; /* steel top bevel */
+  --plate-steel-lo: #2a2926; /* steel bottom bevel */
 
-  /* --- Ink -------------------------------------------------------------- */
-  --ink: #dfe6ee;
-  --ink-2: #93a1b3;
-  --ink-3: #6b7889;
-  --ink-dim: #4d5866;
+  /* Ink — the refs outline everything in true black, never a grey border. */
+  --ink-line: #000000;
+  --ink-line-2: #2b2b28; /* interior hairline / divider */
 
-  /* --- Signal colours ---------------------------------------------------- */
-  --amber: #ffa12b; /* primary accent — warning stencil, active state */
-  --amber-deep: #c46f00;
-  --ember: #ff5a1f; /* heat, elevated */
-  --alert: #ff3344; /* critical, destroyed, errors */
-  --coolant: #3fd8c8; /* nominal, ready, confirm */
-  --ion: #6fa8ff; /* info, team 2, enemy tag */
-  --violet: #9d7bff; /* team 4 */
+  /* --- Type colour -------------------------------------------------------
+     Sampled: bone #918D8A, warm bone #958A7C, powder ash #DCD5BE. */
+  --ink: #d6d2c8; /* primary text on dark plate */
+  --ink-2: #918d8a; /* secondary label */
+  --ink-3: #6a6763; /* tertiary / disabled */
+  --ink-dim: #4a4844;
+  --ink-on-light: #0a0908; /* text on amber / bone plates */
 
-  /* --- Semantic ---------------------------------------------------------- */
-  --accent: var(--amber);
+  /* --- Signal ------------------------------------------------------------
+     Sampled: title+deploy red #AE1207, mass-warning bar #8A241C, missile tab
+     #B94534, amber #BF7320 with #E5A33D highlight, energy teal #19635A. */
+  --foundry: #ae1207; /* primary accent — oxidised foundry red */
+  --foundry-hi: #cc2314; /* hover / lit edge */
+  --foundry-deep: #7a0c04; /* pressed / underside */
+  --foundry-wash: #8a241c; /* warning bar fill */
+
+  --amber: #bf7320; /* selection + primary CTA base */
+  --amber-hi: #e5a33d; /* lit face / active chassis row */
+  --amber-deep: #8a4f13;
+  --amber-text: #e8b45c; /* amber label text on dark */
+
+  --teal: #19635a; /* energy family */
+  --teal-hi: #2e9e92;
+  --ember: #d2551f; /* heat, elevated */
+  --alert: #c4241a; /* critical / destroyed */
+  --coolant: #4fb8a8; /* nominal / ready */
+  --ion: #6f93b8; /* info, team 2 */
+  --violet: #8878a8; /* team 4 */
+
+  /* --- Sky (world) — sampled from the battle + menu refs ------------------ */
+  --sky-top: #242e34;
+  --sky-horizon: #dcd5be;
+  --sky-menu: #41474b;
+
+  /* --- Semantic ----------------------------------------------------------- */
+  --accent: var(--foundry);
   --ok: var(--coolant);
   --warn: var(--ember);
   --bad: var(--alert);
+  --shield: var(--ion);
 
   /* Heat bands (GDD §4.3) */
   --heat-nominal: var(--coolant);
-  --heat-elevated: var(--amber);
+  --heat-elevated: var(--amber-hi);
   --heat-critical: var(--ember);
   --heat-overload: var(--alert);
 
   /* Mech sections */
-  --sec-legs: #7fb7ff;
-  --sec-torso: #ffc44d;
-  --sec-arms: #b9a0ff;
+  --sec-legs: #6f93b8;
+  --sec-torso: var(--amber-hi);
+  --sec-arms: #9a8fa8;
 
-  /* Weapon families */
-  --fam-ballistic: #ffb44d;
-  --fam-energy: #5fd7ff;
-  --fam-missile: #ff7a5c;
-  --fam-utility: #7be2b0;
+  /* Weapon families — the loadout ref's card tab colours */
+  --fam-ballistic: #bf7320;
+  --fam-ballistic-hi: #e5a33d;
+  --fam-energy: #19635a;
+  --fam-energy-hi: #2e9e92;
+  --fam-missile: #b94534;
+  --fam-missile-hi: #d9695a;
+  --fam-utility: #6a6f5c;
+  --fam-utility-hi: #99a084;
 
   /* Teams */
-  --team-1: var(--amber);
+  --team-1: var(--foundry);
   --team-2: var(--ion);
   --team-3: var(--coolant);
   --team-4: var(--violet);
 
-  /* --- Type -------------------------------------------------------------- */
-  --f-display: 'Saira Condensed', 'Oswald', 'Arial Narrow', 'Haettenschweiler',
-    system-ui, sans-serif;
-  --f-body: 'Barlow', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-data: 'Azeret Mono', 'JetBrains Mono', 'Cascadia Mono', ui-monospace,
-    Consolas, 'Courier New', monospace;
+  /* --- Type ---------------------------------------------------------------
+     Bundled via @fontsource in main.tsx so the refs' voice survives offline.
+     Anton is the poster grotesque for MECH / SIEGE; Saira Condensed carries
+     panel headers and buttons; Azeret Mono carries every number and stat row
+     (the refs set all data in a squarish mono). */
+  --f-poster: 'Anton', 'Haettenschweiler', 'Arial Narrow', system-ui, sans-serif;
+  --f-display: 'Saira Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif;
+  --f-body: 'Barlow Condensed', 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-data: 'Azeret Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   --t-xs: 0.6875rem; /* 11 */
   --t-sm: 0.8125rem; /* 13 */
@@ -79,11 +124,12 @@
   --t-2xl: 2.125rem; /* 34 */
   --t-3xl: 3rem; /* 48 */
   --t-4xl: 4.25rem; /* 68 */
+  --t-poster: clamp(3.25rem, 12.5vw, 12.5rem); /* MECH / SIEGE */
 
-  --track-stencil: 0.22em;
-  --track-display: 0.02em;
+  --track-stencil: 0.18em;
+  --track-display: 0.01em;
 
-  /* --- Space ------------------------------------------------------------- */
+  /* --- Space --------------------------------------------------------------- */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -93,16 +139,22 @@
   --s7: 48px;
   --s8: 64px;
 
-  /* --- Structure --------------------------------------------------------- */
-  --notch: 12px; /* corner cut on plates — the core shape motif */
-  --notch-sm: 7px;
-  --hairline: 1px solid var(--rivet-soft);
-  --edge: 1px solid var(--rivet);
+  /* --- Structure -----------------------------------------------------------
+     The refs frame every panel with a true-black outer stroke, a thin warm
+     inner stroke, and a chamfered corner. `--notch` is the chamfer depth. */
+  --notch: 14px;
+  --notch-sm: 8px;
+  --notch-xs: 5px;
+  --border-w: 2px;
+  --hairline: 1px solid var(--ink-line-2);
+  --edge: 2px solid var(--ink-line);
 
-  --shadow-plate: 0 2px 0 rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(0, 0, 0, 0.9);
-  --shadow-lift: 0 0 0 1px rgba(255, 161, 43, 0.16), 0 24px 60px -24px rgba(0, 0, 0, 1);
-  --glow-amber: 0 0 20px -4px rgba(255, 161, 43, 0.55);
-  --glow-alert: 0 0 24px -4px rgba(255, 51, 68, 0.6);
+  /* Depth in the refs is painted, not blurred: a hard black seat plus a
+     narrow ambient pool under the panel. */
+  --shadow-plate: 0 2px 0 0 var(--ink-line), 0 6px 18px -6px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 3px 0 0 var(--ink-line), 0 12px 28px -8px rgb(0 0 0 / 0.95);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.05),
+    inset 0 -1px 0 rgb(0 0 0 / 0.6);
 
   --dur-fast: 110ms;
   --dur: 200ms;
@@ -121,22 +173,36 @@
    blue↔orange, which survives all three common deficiencies. Shapes and
    labels carry the meaning regardless; this only widens the margin. */
 :root[data-palette='safe'] {
-  --coolant: #52c5ff;
-  --alert: #ff9d00;
-  --ember: #ffd24a;
-  --amber: #ffe08a;
-  --ion: #8fd3ff;
-  --heat-nominal: #52c5ff;
-  --heat-elevated: #ffe08a;
-  --heat-critical: #ffab3d;
+  --foundry: #c07000;
+  --foundry-hi: #e58a12;
+  --foundry-deep: #8a4e00;
+  --foundry-wash: #8a5a12;
+  --amber: #d9a021;
+  --amber-hi: #f2c95e;
+  --amber-text: #f2c95e;
+  --teal: #1f5d7a;
+  --teal-hi: #52a8d6;
+  --coolant: #52a8d6;
+  --alert: #e58a12;
+  --ember: #f2c95e;
+  --ion: #8fc4e8;
+  --accent: var(--foundry);
+  --heat-nominal: #52a8d6;
+  --heat-elevated: #f2c95e;
+  --heat-critical: #e58a12;
   --heat-overload: #ff6a00;
-  --sec-legs: #52c5ff;
-  --sec-torso: #ffe08a;
+  --sec-legs: #52a8d6;
+  --sec-torso: #f2c95e;
   --sec-arms: #cfd6e2;
-  --fam-ballistic: #ffd24a;
-  --fam-energy: #52c5ff;
-  --fam-missile: #ff9d00;
-  --fam-utility: #cfd6e2;
-  --team-2: #52c5ff;
+  --fam-ballistic: #d9a021;
+  --fam-ballistic-hi: #f2c95e;
+  --fam-energy: #1f5d7a;
+  --fam-energy-hi: #52a8d6;
+  --fam-missile: #c07000;
+  --fam-missile-hi: #e58a12;
+  --fam-utility: #6a6f5c;
+  --fam-utility-hi: #cfd6e2;
+  --team-1: var(--foundry);
+  --team-2: #52a8d6;
   --team-3: #cfd6e2;
 }

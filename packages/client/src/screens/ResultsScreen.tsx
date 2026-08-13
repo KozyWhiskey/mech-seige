@@ -81,7 +81,7 @@ export function ResultsScreen() {
         {myReward && (
           <Plate index="XP" title="Debrief rewards" className="results__rewards">
             <div className="statgrid">
-              <Readout label="XP earned" value={Math.round(xpShown).toLocaleString()} tone="var(--amber)" />
+              <Readout label="XP earned" value={Math.round(xpShown).toLocaleString()} tone="var(--foundry)" />
               <Readout label="Salvage earned" value={Math.round(salvageShown).toLocaleString()} tone="var(--coolant)" />
             </div>
             {myReward.unlockedIds.length > 0 && (

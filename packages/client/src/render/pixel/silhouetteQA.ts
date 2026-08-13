@@ -104,13 +104,28 @@ export function countSolidComponents(buf: PixelBuffer, voidHex: number): number 
   return components;
 }
 
-/** True when non-void opaque mass exists above the visor band (Siege §6.1). */
-export function shoulderMassAboveVisor(buf: PixelBuffer, visorHex: number, voidHex: number): boolean {
+/**
+ * True when non-void opaque mass exists above the visor band (Siege §6.1).
+ * When `glow` is provided, only glowing Visor Slit pixels define the band —
+ * Foundry Red paint highlights share the same hex and must not count.
+ */
+export function shoulderMassAboveVisor(
+  buf: PixelBuffer,
+  visorHex: number,
+  voidHex: number,
+  glow?: PixelBuffer,
+): boolean {
   const { w, h, data } = buf;
+  const gd = glow?.data;
   let visorMinY = h;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (hexAt(data, w, x, y) === visorHex) visorMinY = Math.min(visorMinY, y);
+      if (hexAt(data, w, x, y) !== visorHex) continue;
+      if (gd) {
+        const si = (y * w + x) * 4;
+        if (gd[si + 3]! === 0) continue;
+      }
+      visorMinY = Math.min(visorMinY, y);
     }
   }
   if (visorMinY >= h) return false;

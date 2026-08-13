@@ -1,8 +1,7 @@
 /**
- * Shared pixel drawing primitives for Oxblood Foundry chassis / weapons.
+ * Shared pixel drawing primitives for Neo Foundry sticker mechs.
  * Hard steps only — no gradients, no dither, no soft AA.
- * Plates interlock (staggered edges, overlaps) — never Lego stacks.
- * Void cavities + Facet chips are thickened so densify survives fitScale downscale.
+ * Flat ≤3-tone slabs; sparse chips. Exterior outline is bake-only Ink Void.
  */
 
 import { PixelBuffer } from './buffer';
@@ -60,14 +59,8 @@ export function plate(
   }
 
   if (opts.chip && w > 2 && h > 2) {
-    // Outer-edge Facet chips (WORLD.plateFacet) + Void pocks
-    buf.set(x + w - 1, y, OXBLOOD.plateFacet);
-    if (w > 3) buf.set(x + w - 2, y, OXBLOOD.plateFacet);
-    if (h > 3) buf.set(x + w - 1, y + 1, OXBLOOD.plateFacet);
-    if (w > 4) {
-      buf.set(x + 1, y + h - 1, OXBLOOD.plateVoid);
-      buf.set(x + 2, y + h - 1, OXBLOOD.plateVoid);
-    }
+    // Single corner Plate Light chip — sticker readability over weathering soup.
+    buf.set(x + w - 1, y, OXBLOOD.plateLight);
   }
 }
 
@@ -116,10 +109,9 @@ export function shell(
       staggerL: b % 2,
       notch: b % 2 === 0 ? 'tr' : 'tl',
     });
-    // Deep Void seam recess between bands (2px so it densifies)
+    // Single Void seam between bands (1px — densify preserves enough)
     if (b > 0) {
       buf.hline(x + ox + 1, x + ox + bw - 2, by, OXBLOOD.plateVoid);
-      if (bandH > 2) buf.hline(x + ox + 2, x + ox + bw - 3, by + 1, OXBLOOD.plateVoid);
     }
   }
   if (opts.paintInset) {
@@ -157,8 +149,7 @@ export function wedge(
   }
   buf.set(x + lean, y, OXBLOOD.plateVoid);
   if (opts.chip && w > 3) {
-    buf.set(x + w - lean - 1, y, OXBLOOD.plateFacet);
-    buf.set(x + w - lean - 2, y, OXBLOOD.plateFacet);
+    buf.set(x + w - lean - 1, y, OXBLOOD.plateLight);
   }
 }
 
@@ -203,10 +194,7 @@ export function pauldron(
     buf.hline(x + 4, x + w - 5, y + 4, tone(opts.trim, 1));
   }
   if (opts.chip) {
-    buf.set(x + w - 2, y + 1, OXBLOOD.plateFacet);
-    buf.set(x + w - 3, y, OXBLOOD.plateFacet);
-    buf.set(x + 2, y + 1, OXBLOOD.plateFacet);
-    buf.set(x + 2, y + h - 2, OXBLOOD.plateVoid);
+    buf.set(x + w - 2, y + 1, OXBLOOD.plateLight);
   }
 }
 
@@ -380,12 +368,10 @@ export function teamStrip(
 }
 
 /**
- * Dual-ring exterior silhouette — outermost opaque→transparent edge is Plate Void
- * (black cutout); the next inward opaque ring is Plate Facet highlight.
- * `thickness` widens the Void outer band only (1 = 1px Void; 2 = 2px Void on
- * Bulwark/Siege). Facet is always a single ring inward of that Void band.
+ * Mark exterior silhouette pixels within `thickness` of transparency.
+ * Shared by Void-only and legacy Void+Facet rim helpers.
  */
-export function outlineFacetRim(buf: PixelBuffer, thickness = 1): void {
+function markExteriorRing(buf: PixelBuffer, thickness: number): Uint8Array {
   const voidT = Math.max(1, Math.min(2, thickness | 0));
   const { w, h, data } = buf;
   const opaque = new Uint8Array(w * h);
@@ -414,8 +400,33 @@ export function outlineFacetRim(buf: PixelBuffer, thickness = 1): void {
       if (edge) voidRing[i] = 1;
     }
   }
+  return voidRing;
+}
+
+/**
+ * Neo Foundry sticker outline — Ink Void exterior only (no Facet inward rim).
+ * Default thickness 2 matches ART-DIRECTION §3 (2px Ink Void on bake).
+ */
+export function outlineVoidRim(buf: PixelBuffer, thickness = 2): void {
+  const voidRing = markExteriorRing(buf, thickness);
+  const { w, h } = buf;
   const voidC = OXBLOOD.plateVoid;
-  const facetC = OXBLOOD.plateFacet;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (voidRing[y * w + x]) buf.set(x, y, voidC);
+    }
+  }
+}
+
+/**
+ * Legacy dual-ring silhouette — Void exterior + Plate Light inward highlight.
+ * Prefer {@link outlineVoidRim} for Neo Foundry sticker bake.
+ */
+export function outlineFacetRim(buf: PixelBuffer, thickness = 1): void {
+  const voidRing = markExteriorRing(buf, thickness);
+  const { w, h } = buf;
+  const voidC = OXBLOOD.plateVoid;
+  const facetC = OXBLOOD.plateLight;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -423,8 +434,7 @@ export function outlineFacetRim(buf: PixelBuffer, thickness = 1): void {
         buf.set(x, y, voidC);
         continue;
       }
-      if (!opaque[i]) continue;
-      // Facet: opaque inward neighbor of Void ring (8-connected), one ring only.
+      if (buf.data[buf.idx(x, y) + 3] === 0) continue;
       let nextToVoid = false;
       for (let dy = -1; dy <= 1 && !nextToVoid; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -464,5 +474,5 @@ export function earSpike(
     buf.set(x, yBase - i, tone(ramp, i === h - 1 ? 2 : 0));
     if (i > 1 && i < h - 1) buf.set(x + 1, yBase - i, tone(ramp, 1));
   }
-  buf.set(x, yBase - h, OXBLOOD.plateFacet);
+  buf.set(x, yBase - h, OXBLOOD.plateLight);
 }

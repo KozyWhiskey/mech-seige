@@ -1,0 +1,768 @@
+/* ==========================================================================
+   NEO FOUNDRY — chrome vocabulary
+   The shared shapes every Neo Foundry screen is built from, matched against
+   packages/client/public/art/refs/neo-foundry-*.png.
+
+   Four things carry the look, and all four are easy to lose:
+     1. Chamfered corners on a TRUE-BLACK outer stroke (never a grey border).
+     2. Panels barely lifted off a near-black ground — contrast comes from the
+        header bands and the art, not from bright panel fills.
+     3. Every number in a squarish mono, every label in condensed uppercase.
+     4. A painted top-highlight / bottom-shade on anything that reads as steel.
+
+   Naming: `nf-` prefix so this can sit alongside the older `ui.css` kit
+   without either overriding the other by accident.
+   ========================================================================== */
+
+/* --- Notching -------------------------------------------------------------
+   The refs chamfer the top-left and bottom-right of most panels, and all four
+   corners of the small chips. One custom property drives the depth so a panel
+   can be re-cut without rewriting the polygon. */
+
+.nf-cut {
+  --nc: var(--notch);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+}
+
+.nf-cut--all {
+  --nc: var(--notch-sm);
+  clip-path: polygon(
+    var(--nc) 0,
+    calc(100% - var(--nc)) 0,
+    100% var(--nc),
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    var(--nc) 100%,
+    0 calc(100% - var(--nc)),
+    0 var(--nc)
+  );
+}
+
+.nf-cut--tr {
+  --nc: var(--notch);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--nc)) 0,
+    100% var(--nc),
+    100% 100%,
+    0 100%
+  );
+}
+
+/* --- Panel ----------------------------------------------------------------
+   Two stacked layers: the outer element IS the black stroke, the inner is the
+   fill. Doing it this way (rather than `border`) keeps the stroke following
+   the chamfer instead of cutting across it. */
+
+.nf-panel {
+  --nc: var(--notch);
+  --nf-fill: var(--plate);
+  --nf-stroke: var(--ink-line);
+  position: relative;
+  background: var(--nf-stroke);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.75));
+}
+
+.nf-panel__inner {
+  --nc: calc(var(--notch) - 2px);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--nf-fill);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  /* The warm inner light the refs paint down the top edge of every plate. */
+  box-shadow:
+    inset 0 1px 0 rgb(214 210 200 / 0.07),
+    inset 0 -18px 26px -18px rgb(0 0 0 / 0.9);
+}
+
+.nf-panel--warm {
+  --nf-fill: var(--plate-warm);
+}
+.nf-panel--deep {
+  --nf-fill: var(--plate-deep);
+}
+.nf-panel--flat {
+  filter: none;
+}
+.nf-panel--amber {
+  --nf-stroke: var(--amber);
+}
+.nf-panel--red {
+  --nf-stroke: var(--foundry);
+}
+
+/* Header band. In the refs this is a slightly lifted strip with a hard rule
+   under it, and the title is condensed uppercase bone with open tracking. */
+.nf-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 7px var(--s3) 6px;
+  background: linear-gradient(180deg, var(--plate-hi), var(--hull));
+  border-bottom: 2px solid var(--ink-line);
+  flex: none;
+}
+
+.nf-panel__title {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-md);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.nf-panel__head--amber .nf-panel__title {
+  color: var(--amber-text);
+}
+
+.nf-panel__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--s3);
+}
+.nf-panel__body--flush {
+  padding: 0;
+}
+
+/* Corner ticks — the little L-brackets the refs draw inside panel corners. */
+.nf-ticks {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  z-index: 3;
+}
+.nf-ticks::before,
+.nf-ticks::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgb(214 210 200 / 0.28);
+  border-style: solid;
+}
+.nf-ticks::before {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.nf-ticks::after {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+
+/* --- Type ------------------------------------------------------------------ */
+
+.nf-label {
+  font-family: var(--f-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+.nf-head {
+  font-family: var(--f-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.nf-num {
+  font-family: var(--f-data);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* --- Stat rows -------------------------------------------------------------
+   FRAME STATS in the hangar ref: mono label left, mono value hard-right,
+   alternating near-black bands, no visible separator rule. */
+
+.nf-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 5px var(--s3);
+  font-family: var(--f-data);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.nf-stat:nth-child(odd) {
+  background: rgb(255 255 255 / 0.022);
+}
+.nf-stat__k {
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.nf-stat__v {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nf-stat--alert .nf-stat__k,
+.nf-stat--alert .nf-stat__v {
+  color: var(--foundry-hi);
+}
+.nf-stat--amber .nf-stat__v {
+  color: var(--amber-text);
+}
+
+/* --- Buttons ---------------------------------------------------------------
+   Steel is the default face: a painted top highlight, a darker bottom, a hard
+   black seat under it. Amber and red are the two lit variants. */
+
+.nf-btn {
+  --nc: var(--notch-sm);
+  --face: var(--plate-steel);
+  --face-hi: var(--plate-steel-hi);
+  --face-lo: var(--plate-steel-lo);
+  --fg: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: 9px var(--s4);
+  background: var(--ink-line);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  border: 0;
+  cursor: pointer;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fg);
+  transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.nf-btn::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--face-hi) 0%, var(--face) 42%, var(--face-lo) 100%);
+  clip-path: inherit;
+}
+
+.nf-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.nf-btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+.nf-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.9);
+}
+.nf-btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6) brightness(0.55);
+}
+
+.nf-btn--amber {
+  --face: var(--amber);
+  --face-hi: var(--amber-hi);
+  --face-lo: var(--amber-deep);
+  --fg: var(--ink-on-light);
+}
+.nf-btn--red {
+  --face: var(--foundry);
+  --face-hi: var(--foundry-hi);
+  --face-lo: var(--foundry-deep);
+  --fg: #f2ece4;
+}
+.nf-btn--bone {
+  --face: #cdc7bd;
+  --face-hi: #e8e3da;
+  --face-lo: #9c968c;
+  --fg: var(--ink-on-light);
+}
+.nf-btn--dark {
+  --face: var(--plate-hi);
+  --face-hi: #262622;
+  --face-lo: var(--hull);
+  --fg: var(--ink);
+}
+.nf-btn--lg {
+  padding: 13px var(--s6);
+  font-size: var(--t-xl);
+  letter-spacing: 0.06em;
+}
+.nf-btn--sm {
+  padding: 5px var(--s3);
+  font-size: var(--t-xs);
+}
+.nf-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+/* --- Selectable row (CHASSIS SELECT) ---------------------------------------
+   Idle rows are a painted steel plate; the active row goes full amber with
+   dark text, which is the single loudest thing on the hangar ref. */
+
+.nf-row {
+  --nc: var(--notch-sm);
+  --face: var(--plate-steel);
+  --face-hi: var(--plate-steel-hi);
+  --face-lo: var(--plate-steel-lo);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  background: var(--ink-line);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink-on-light);
+  transition: filter var(--dur-fast) var(--ease);
+}
+.nf-row::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  background: linear-gradient(180deg, var(--face-hi) 0%, var(--face) 45%, var(--face-lo) 100%);
+  clip-path: inherit;
+}
+.nf-row > * {
+  position: relative;
+  z-index: 1;
+}
+.nf-row:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.nf-row[data-active='true'] {
+  --face: var(--amber);
+  --face-hi: var(--amber-hi);
+  --face-lo: var(--amber-deep);
+}
+.nf-row:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.7) brightness(0.5);
+}
+.nf-row__name {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #14140f;
+}
+.nf-row__sub {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgb(20 20 15 / 0.72);
+  line-height: 1.3;
+}
+.nf-row__icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: contain;
+  filter: brightness(0) saturate(0);
+  opacity: 0.85;
+}
+
+/* --- Chips / tabs ----------------------------------------------------------- */
+
+.nf-chip {
+  --nc: var(--notch-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  background: var(--plate-hi);
+  border: 1px solid var(--ink-line-2);
+  font-family: var(--f-data);
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.nf-chip--amber {
+  color: var(--amber-text);
+  border-color: var(--amber-deep);
+}
+.nf-chip--red {
+  color: #f0d8d4;
+  background: var(--foundry);
+  border-color: var(--foundry-deep);
+}
+
+.nf-tabs {
+  display: flex;
+  gap: 6px;
+}
+.nf-tab {
+  padding: 4px 13px;
+  background: transparent;
+  border: 1px solid var(--ink-line-2);
+  cursor: pointer;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--ink-3);
+  transition: all var(--dur-fast) var(--ease);
+}
+.nf-tab:hover {
+  color: var(--ink);
+  border-color: var(--plate-steel);
+}
+.nf-tab[aria-pressed='true'] {
+  background: #cdc7bd;
+  border-color: #cdc7bd;
+  color: var(--ink-on-light);
+}
+.nf-tab[aria-pressed='true'][data-fam='ballistic'] {
+  background: transparent;
+  border-color: var(--fam-ballistic);
+  color: var(--fam-ballistic-hi);
+}
+.nf-tab[aria-pressed='true'][data-fam='energy'] {
+  background: transparent;
+  border-color: var(--fam-energy);
+  color: var(--fam-energy-hi);
+}
+.nf-tab[aria-pressed='true'][data-fam='missile'] {
+  background: transparent;
+  border-color: var(--fam-missile);
+  color: var(--fam-missile-hi);
+}
+.nf-tab[aria-pressed='true'][data-fam='utility'] {
+  background: transparent;
+  border-color: var(--fam-utility);
+  color: var(--fam-utility-hi);
+}
+
+/* --- Hazard tape ------------------------------------------------------------
+   The yellow/black diagonal banding painted on the hangar floor and rails. */
+.nf-hazard {
+  height: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--amber) 0 9px,
+    var(--ink-line) 9px 18px
+  );
+  opacity: 0.75;
+}
+
+/* --- Weapon card (loadout ref) ----------------------------------------------
+   Family tab top-left, art on a dark body, mono stat rows, family footer. */
+
+.nf-wcard {
+  --fam: var(--fam-ballistic);
+  --fam-hi: var(--fam-ballistic-hi);
+  --nc: var(--notch-sm);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+  background: var(--ink-line);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: filter var(--dur-fast) var(--ease);
+}
+.nf-wcard:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+.nf-wcard[data-selected='true'] {
+  background: var(--foundry);
+}
+.nf-wcard:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.75) brightness(0.5);
+}
+.nf-wcard__inner {
+  --nc: calc(var(--notch-sm) - 2px);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--plate-warm);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+}
+.nf-wcard__tab {
+  align-self: flex-start;
+  padding: 2px 10px 3px;
+  background: var(--fam);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #0e0e0a;
+}
+.nf-wcard__art {
+  height: 78px;
+  margin: var(--s2) var(--s3) 0;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.7));
+}
+.nf-wcard__name {
+  padding: var(--s2) var(--s3) 4px;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1;
+}
+.nf-wcard__stats {
+  padding: 0 var(--s3) var(--s2);
+}
+.nf-wcard__stats .nf-stat {
+  padding: 1px 0;
+  background: none;
+}
+.nf-wcard__foot {
+  margin-top: auto;
+  padding: 3px var(--s3) 4px;
+  background: var(--fam);
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #0e0e0a;
+  text-align: center;
+}
+/* Family body tints. The ref washes each card's interior toward its family
+   hue, and — because the icon crops carry a little of the ref's own card
+   background with them — matching these keeps the icons from sitting on a
+   visible rectangle of the wrong colour. */
+.nf-wcard[data-fam='energy'] {
+  --fam: var(--fam-energy);
+  --fam-hi: var(--fam-energy-hi);
+}
+.nf-wcard[data-fam='energy'] .nf-wcard__inner {
+  background: #0d1614;
+}
+.nf-wcard[data-fam='energy'] .nf-wcard__tab,
+.nf-wcard[data-fam='energy'] .nf-wcard__foot {
+  color: #d8f2ee;
+}
+.nf-wcard[data-fam='missile'] {
+  --fam: var(--fam-missile);
+  --fam-hi: var(--fam-missile-hi);
+}
+.nf-wcard[data-fam='missile'] .nf-wcard__inner {
+  background: #170f0d;
+}
+.nf-wcard[data-fam='missile'] .nf-wcard__tab,
+.nf-wcard[data-fam='missile'] .nf-wcard__foot {
+  color: #f6e2de;
+}
+.nf-wcard[data-fam='utility'] {
+  --fam: var(--fam-utility);
+  --fam-hi: var(--fam-utility-hi);
+}
+.nf-wcard[data-fam='utility'] .nf-wcard__inner {
+  background: #12140e;
+}
+
+/* --- Hardpoint callout (hangar ref) ------------------------------------------
+   A small amber-outlined art tile with a bone label tab above it, leadered to
+   a point on the mech. */
+
+.nf-callout {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  z-index: 4;
+}
+.nf-callout__tag {
+  padding: 2px 8px 3px;
+  background: #cdc7bd;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-on-light);
+  box-shadow: 0 1px 0 var(--ink-line);
+}
+.nf-callout__tile {
+  --nc: var(--notch-xs);
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 62px;
+  padding: 2px;
+  background: var(--amber);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  transition: filter var(--dur-fast) var(--ease);
+}
+.nf-callout:hover .nf-callout__tile {
+  filter: brightness(1.3);
+}
+.nf-callout__tile > * {
+  --nc: calc(var(--notch-xs) - 2px);
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #16171a;
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+}
+.nf-callout__tile img {
+  max-width: 84%;
+  max-height: 84%;
+  object-fit: contain;
+}
+.nf-callout--empty .nf-callout__tile {
+  width: 46px;
+  height: 46px;
+}
+.nf-callout--empty .nf-callout__tile > * {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  color: var(--ink-2);
+  line-height: 1;
+}
+
+/* --- Meters (MECH STATS blocks in the loadout ref) --------------------------
+   Discrete segments, not a continuous bar — the refs draw ten little cells. */
+
+.nf-segs {
+  display: flex;
+  gap: 2px;
+}
+.nf-segs__cell {
+  width: 11px;
+  height: 11px;
+  background: var(--plate-hi);
+  border: 1px solid var(--ink-line);
+}
+.nf-segs__cell[data-on='true'] {
+  background: #cdc7bd;
+}
+
+/* --- Layout helpers ---------------------------------------------------------- */
+
+.nf-screen {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s3);
+  gap: var(--s3);
+}
+.nf-fill {
+  flex: 1;
+  min-height: 0;
+}
+.nf-row-flex {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}

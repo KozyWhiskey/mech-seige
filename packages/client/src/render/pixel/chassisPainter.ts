@@ -1,8 +1,8 @@
 /**
- * Chassis albedo painters — Oxblood Foundry silhouette theses.
+ * Chassis albedo painters — Neo Foundry sticker mechs (ART-DIRECTION §3–4).
  * Scout digitigrade predator → Skirmisher biped → Bulwark pauldron fortress → Siege bunker.
- * Interlocking weathered plates (refs: scout-chassis-gen, predator-steel, crimson-siege).
- * Native canvas oversized vs collision so Void/Facet densify survives fitScale.
+ * Flat ≤3-tone steel slabs, sparse Foundry Red strips, bold glow-gated visor slits.
+ * Exterior Ink Void outline is bake-only (outlineVoidRim) — not applied here.
  */
 
 import { MECH_TONES } from '../palette';
@@ -17,9 +17,7 @@ import {
   jawTeeth,
   pauldron,
   plate,
-  scratch,
   shell,
-  slash,
   teamStrip,
   visorSlit,
   wedge,
@@ -41,6 +39,20 @@ function forearmReplaced(layout: MountLayout, weapons: PixelMechSpec['weapons'])
   return !!w && (w.slot === 'M' || w.slot === 'L');
 }
 
+/** Sparse Foundry Red accent strip — never full-body paint. */
+function foundryStrip(
+  body: PixelBuffer,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  paint: MechMaterials['paint'],
+): void {
+  body.fillRect(x, y, w, h, tone(paint, 2));
+  body.set(x, y, OXBLOOD.plateVoid);
+  if (h > 1) body.set(x, y + h - 1, OXBLOOD.plateVoid);
+}
+
 function paintScout(
   body: PixelBuffer,
   glow: PixelBuffer,
@@ -57,7 +69,7 @@ function paintScout(
   const steel = mat.steel;
   const paint = mat.paint;
 
-  // --- Silhouette pass: macro robot landmarks before plate noise (MECH-VISUAL-SPEC §3.2) ---
+  // Digitigrade Z-legs — shin halfW raised so 2px Void rim leaves a steel core
   for (const side of [
     { dir: -1 as const, ox: offs.back, shade: true },
     { dir: 1 as const, ox: offs.front, shade: false },
@@ -73,63 +85,69 @@ function paintScout(
         plates: 2,
         shade: side.shade,
       });
-      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, side.shade ? 2 : 3, ramp, {
+      // halfW 4/5 (was 2/3) — densify+rim was leaving Void-only sticks
+      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, side.shade ? 4 : 5, ramp, {
         plates: 2,
         shade: side.shade,
       });
-      // 4px knee pocket — must survive dilate (Void, not transparent).
-      body.fillRect(kneeX - 2, kneeY - 1, 4, 4, OXBLOOD.plateVoid);
-      body.set(kneeX - 1, kneeY, OXBLOOD.plateVoid);
-      body.set(kneeX, kneeY + 1, OXBLOOD.plateVoid);
+      // Compact knee pocket (was 4×4) — keep Z readable without eating shin core
+      body.fillRect(kneeX - 1, kneeY, 3, 2, OXBLOOD.plateVoid);
       brassJoint(body, kneeX, kneeY, 2, mat.brass, mat.brassSpec);
       brassJoint(body, ankleX, ankleY - 1, 1, mat.brass, mat.brassSpec);
       clawFoot(body, ankleX, ankleY, steel, { dir: side.dir, heavy: false });
+      // Shin slab AFTER knee carve so mid-shin Plate Mid survives bake
+      const shinOx = side.dir === 1 ? 1 : -5;
+      plate(body, kneeX + shinOx, kneeY + 2, 5, 7, steel, {
+        staggerL: side.dir === 1 ? 1 : 0,
+        notch: 'tr',
+      });
       if (!side.shade) {
-        plate(body, kneeX + 1, kneeY + 2, 5, 7, paint, { chip: true, staggerL: 1, notch: 'tr' });
+        foundryStrip(body, kneeX + 2, kneeY + 3, 3, 5, paint);
       }
     }
   }
   if (legDead && !spec.wrecked) breakLine(body, cx - 10, hipY + 2, 20, MECH_TONES.torn);
 
-  // Leg separation — opaque Void so dilate does not weld legs together
   body.fillRect(cx - 1, hipY + 1, 3, 5, OXBLOOD.plateVoid);
 
-  shell(body, cx - 7, hipY - 2, 14, 6, steel, { bands: 1, chip: true });
+  shell(body, cx - 7, hipY - 2, 14, 6, steel, { bands: 1 });
 
-  // Jump-jet nozzles — 8×4 native minimum
-  plate(body, cx - 10, hipY + 2, 8, 4, steel, { notch: 'bl', chip: true });
-  plate(body, cx + 2, hipY + 2, 8, 4, steel, { notch: 'br', chip: true });
+  // Jump-jet nozzles — 8×4 with Void mouths
+  plate(body, cx - 10, hipY + 2, 8, 4, steel, { notch: 'bl' });
+  plate(body, cx + 2, hipY + 2, 8, 4, steel, { notch: 'br' });
   body.fillRect(cx - 9, hipY + 5, 6, 1, OXBLOOD.plateVoid);
   body.fillRect(cx + 3, hipY + 5, 6, 1, OXBLOOD.plateVoid);
   glow.fillRect(cx - 8, hipY + 5, 4, 1, 0xffffff);
   glow.fillRect(cx + 4, hipY + 5, 4, 1, 0xffffff);
 
   if (!torsoDead || spec.wrecked) {
-    wedge(body, cx - 9, hipY - 18, 18, 16, steel, { lean: 5, chip: true });
-    plate(body, cx - 5, hipY - 20, 13, 5, steel, { chip: true, staggerR: 1, notch: 'tl' });
-    plate(body, cx - 10, hipY - 14, 5, 9, paint, { chip: true, staggerL: 1 });
-    plate(body, cx - 3, hipY - 15, 9, 7, steel, { notch: 'tlbr', staggerR: 1, chip: true });
+    wedge(body, cx - 9, hipY - 18, 18, 16, steel, { lean: 5 });
+    plate(body, cx - 5, hipY - 20, 13, 5, steel, { staggerR: 1, notch: 'tl' });
+    plate(body, cx - 3, hipY - 15, 9, 7, steel, { notch: 'tlbr', staggerR: 1 });
     body.fillRect(cx - 1, hipY - 12, 5, 2, OXBLOOD.plateVoid);
-    for (let i = 0; i < 3; i++) {
-      body.fillRect(cx - 10, hipY - 16 + i * 2, 4, 1, OXBLOOD.plateVoid);
-      glow.fillRect(cx - 10, hipY - 16 + i * 2, 4, 1, 0xffffff);
+    // Sparse vent slits (glow for heat pass, not albedo soup)
+    for (let i = 0; i < 2; i++) {
+      body.fillRect(cx - 10, hipY - 15 + i * 3, 4, 1, OXBLOOD.plateVoid);
+      glow.fillRect(cx - 10, hipY - 15 + i * 3, 4, 1, 0xffffff);
     }
-    teamStrip(body, cx - 9, hipY - 10, 2, 6, mat.teamStencil);
+    // 3-wide torso strip — interior enough to survive outlineVoidRim(2)
+    foundryStrip(body, cx - 8, hipY - 11, 3, 7, paint);
+    teamStrip(body, cx + 6, hipY - 14, 2, 5, mat.teamStencil);
   } else {
     breakLine(body, cx - 9, hipY - 10, 18, MECH_TONES.torn);
   }
 
-  // Head block — 10×10 + forward snout (+4px ahead)
-  plate(body, cx + 2, gy - 58, 12, 10, steel, { chip: true, staggerL: 1, notch: 'tr' });
-  plate(body, cx + 12, gy - 54, 6, 6, steel, { notch: 'br', chip: true });
-  body.fillRect(cx + 16, gy - 52, 2, 4, OXBLOOD.plateVoid); // jaw void
-  body.fillRect(cx + 4, gy - 48, 8, 2, OXBLOOD.plateVoid); // head/torso gap
+  // Head block — forward snout + bold visor on glow
+  plate(body, cx + 2, gy - 58, 12, 10, steel, { staggerL: 1, notch: 'tr' });
+  plate(body, cx + 12, gy - 54, 6, 6, steel, { notch: 'br' });
+  body.fillRect(cx + 16, gy - 52, 2, 4, OXBLOOD.plateVoid);
+  body.fillRect(cx + 4, gy - 48, 8, 2, OXBLOOD.plateVoid);
   earSpike(body, cx + 1, gy - 58, 10, steel);
   earSpike(body, cx + 4, gy - 57, 8, steel);
   jawTeeth(body, cx + 12, gy - 50, 4, steel);
   brassJoint(body, cx + 6, gy - 46, 1, mat.brass, mat.brassSpec);
-  // Visor Bleed — 8×2 albedo in 9×4 Void recess (only face emissive)
   if (!mat.wrecked) {
+    // Visor Bleed — 8×2 in Void recess; glow-gated for bake restamp
     body.fillRect(cx + 4, gy - 54, 9, 4, OXBLOOD.plateVoid);
     body.fillRect(cx + 4, gy - 54, 8, 2, mat.visor);
     glow.fillRect(cx + 4, gy - 54, 8, 2, 0xffffff);
@@ -142,15 +160,14 @@ function paintScout(
     brassJoint(body, cx - 5, hipY - 15, 1, mat.brass, mat.brassSpec);
     body.set(cx - 13, hipY - 6, tone(steel, 1));
     body.set(cx - 14, hipY - 5, tone(steel, 2));
-    body.set(cx - 15, hipY - 4, OXBLOOD.plateFacet);
+    body.set(cx - 15, hipY - 4, tone(steel, 1));
     body.set(cx - 13, hipY - 4, tone(steel, 1));
     body.set(cx - 12, hipY - 3, OXBLOOD.plateVoid);
     body.set(cx - 14, hipY - 3, OXBLOOD.plateVoid);
     body.set(cx - 11, hipY - 3, OXBLOOD.plateVoid);
-    // Shoulder socket always visible; forearm stub omitted when M/L gun replaces limb
-    plate(body, cx + 6, hipY - 18, 4, 4, steel, { chip: true });
+    plate(body, cx + 6, hipY - 18, 4, 4, steel);
     if (!forearmReplaced(layout, spec.weapons)) {
-      plate(body, cx + 8, hipY - 16, 14, 8, steel, { chip: true, staggerR: 1, notch: 'bl' });
+      plate(body, cx + 8, hipY - 16, 14, 8, steel, { staggerR: 1, notch: 'bl' });
       body.fillRect(cx + 10, hipY - 8, 10, 2, OXBLOOD.plateVoid);
       brassJoint(body, cx + 12, hipY - 7, 1, mat.brass, mat.brassSpec);
     }
@@ -182,7 +199,6 @@ function paintSkirmisher(
   const torsoDead = spec.destroyedSections.torso;
   const gunSide = forearmReplaced(layout, spec.weapons);
 
-  // Biped legs — knee forward (not digitigrade); macro limbs first
   for (const side of [
     { dir: -1 as const, ox: offs.back, shade: true },
     { dir: 1 as const, ox: offs.front, shade: false },
@@ -197,10 +213,15 @@ function paintSkirmisher(
         plates: 2,
         shade: side.shade,
       });
-      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, 3, steel, { plates: 2, shade: side.shade });
+      // Raise shin halfW (was 3) so rim leaves a steel core like Scout
+      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, side.shade ? 4 : 5, steel, {
+        plates: 2,
+        shade: side.shade,
+      });
       brassJoint(body, kneeX, kneeY, 2, mat.brass, mat.brassSpec);
+      plate(body, kneeX - 3, kneeY - 1, 8, 6, steel, { staggerL: 1, notch: 'tr' });
       if (!side.shade) {
-        plate(body, kneeX - 3, kneeY - 1, 8, 6, paint, { chip: true, staggerL: 1, notch: 'tr' });
+        foundryStrip(body, kneeX - 1, kneeY + 1, 3, 4, paint);
       }
       clawFoot(body, ankleX, ankleY, steel, { dir: side.dir, heavy: true });
     }
@@ -208,49 +229,46 @@ function paintSkirmisher(
   if (legDead && !spec.wrecked) breakLine(body, cx - 12, hipY + 2, 24, MECH_TONES.torn);
   body.fillRect(cx - 2, hipY + 1, 5, 6, OXBLOOD.plateVoid);
 
-  shell(body, cx - 10, hipY - 3, 20, 7, steel, { bands: 1, chip: true });
+  shell(body, cx - 10, hipY - 3, 20, 7, steel, { bands: 1 });
 
   if (!torsoDead || spec.wrecked) {
-    shell(body, cx - 12, hipY - 22, 24, 19, steel, {
-      bands: 3,
-      chip: true,
-      paintInset: { dx: -1, dy: 5, w: 5, h: 10, ramp: paint },
-    });
-    plate(body, cx - 5, hipY - 17, 11, 11, steel, { notch: 'tlbr', chip: true });
-    for (let i = 0; i < 4; i++) {
-      body.fillRect(cx - 4, hipY - 16 + i * 2, 8, 1, OXBLOOD.plateVoid);
-      glow.fillRect(cx - 4, hipY - 16 + i * 2, 8, 1, 0xffffff);
+    shell(body, cx - 12, hipY - 22, 24, 19, steel, { bands: 3 });
+    plate(body, cx - 5, hipY - 17, 11, 11, steel, { notch: 'tlbr' });
+    for (let i = 0; i < 3; i++) {
+      body.fillRect(cx - 4, hipY - 15 + i * 3, 8, 1, OXBLOOD.plateVoid);
+      glow.fillRect(cx - 4, hipY - 15 + i * 3, 8, 1, 0xffffff);
     }
+    foundryStrip(body, cx - 10, hipY - 12, 3, 6, paint);
     teamStrip(body, cx + 10, hipY - 20, 2, 7, mat.teamStencil);
   } else {
     breakLine(body, cx - 12, hipY - 12, 24, MECH_TONES.torn);
   }
 
   if (!armDead || spec.wrecked) {
-    // Gun-side pauldron sits lower for asymmetric read
-    pauldron(body, cx - 20, hipY - 23, 11, 11, paint, { trim: steel, chip: true });
-    pauldron(body, cx + 9, hipY - 20, 11, 11, paint, { trim: steel, chip: true });
-    plate(body, cx + 18, hipY - 15, 2, 6, steel, { chip: true });
-    body.fillRect(cx + 8, hipY - 10, 2, 3, OXBLOOD.plateVoid); // pauldron underhang
-    plate(body, cx - 19, hipY - 14, 7, 11, steel, { staggerL: 1, chip: true });
+    // Steel pauldrons — Foundry Red only as trim strip
+    pauldron(body, cx - 20, hipY - 23, 11, 11, steel, { trim: steel });
+    pauldron(body, cx + 9, hipY - 20, 11, 11, steel, { trim: steel });
+    foundryStrip(body, cx - 18, hipY - 20, 2, 5, paint);
+    foundryStrip(body, cx + 16, hipY - 17, 2, 4, paint);
+    plate(body, cx + 18, hipY - 15, 2, 6, steel);
+    body.fillRect(cx + 8, hipY - 10, 2, 3, OXBLOOD.plateVoid);
+    plate(body, cx - 19, hipY - 14, 7, 11, steel, { staggerL: 1 });
     brassJoint(body, cx - 15, hipY - 4, 1, mat.brass, mat.brassSpec);
-    plate(body, cx + 6, hipY - 18, 4, 4, steel, { chip: true });
+    plate(body, cx + 6, hipY - 18, 4, 4, steel);
     if (!gunSide) {
-      plate(body, cx + 10, hipY - 14, 7, 11, steel, { staggerR: 1, chip: true });
+      plate(body, cx + 10, hipY - 14, 7, 11, steel, { staggerR: 1 });
       brassJoint(body, cx + 15, hipY - 4, 1, mat.brass, mat.brassSpec);
     }
-    // Mag block under gun-side receiver (spec §3.3)
-    plate(body, cx + 12, hipY - 6, 4, 6, paint, { chip: true, staggerR: 1 });
+    plate(body, cx + 12, hipY - 6, 4, 6, steel, { staggerR: 1 });
     body.fillRect(cx + 13, hipY - 4, 2, 3, OXBLOOD.plateVoid);
   } else {
     breakLine(body, cx + 9, hipY - 16, 12, MECH_TONES.torn);
     breakLine(body, cx - 19, hipY - 16, 12, MECH_TONES.torn);
   }
 
-  // Head — 11×8 with jaw wedge; visor 8×2
-  plate(body, cx + 1, gy - 62, 11, 8, steel, { chip: true, staggerL: 1, notch: 'tr' });
-  wedge(body, cx + 10, gy - 58, 4, 4, steel, { lean: 1, chip: true });
-  body.fillRect(cx + 4, gy - 56, 8, 2, OXBLOOD.plateVoid); // neck gap
+  plate(body, cx + 1, gy - 62, 11, 8, steel, { staggerL: 1, notch: 'tr' });
+  wedge(body, cx + 10, gy - 58, 4, 4, steel, { lean: 1 });
+  body.fillRect(cx + 4, gy - 56, 8, 2, OXBLOOD.plateVoid);
   body.fillRect(cx + 4, gy - 54, 8, 2, OXBLOOD.plateVoid);
   jawTeeth(body, cx + 8, gy - 56, 4, steel);
   earSpike(body, cx, gy - 61, 7, steel);
@@ -286,83 +304,70 @@ function paintBulwark(
     const ankleY = gy - 4;
     if (!spec.destroyedSections.legs || spec.wrecked) {
       armoredLimb(body, hipX, hipY, kneeX, kneeY, side.shade ? 5 : 6, steel, {
-        plates: 4,
+        plates: 3,
         shade: side.shade,
       });
-      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, 5, steel, { plates: 3, shade: side.shade });
+      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, 5, steel, { plates: 2, shade: side.shade });
       brassJoint(body, kneeX, kneeY, 2, mat.brass, mat.brassSpec);
-      plate(body, kneeX - 5, kneeY - 2, 11, 7, paint, { chip: true, staggerL: 1, notch: 'tr' });
-      plate(body, ankleX - 7, ankleY, 15, 4, steel, { chip: true, notch: 'tl' });
+      plate(body, kneeX - 5, kneeY - 2, 11, 7, steel, { staggerL: 1, notch: 'tr' });
+      foundryStrip(body, kneeX - 3, kneeY, 3, 4, paint);
+      plate(body, ankleX - 7, ankleY, 15, 4, steel, { notch: 'tl' });
       body.set(ankleX - 7, ankleY + 3, OXBLOOD.plateVoid);
       body.set(ankleX + 7, ankleY + 3, OXBLOOD.plateVoid);
-      body.set(kneeX - side.dir * 2, kneeY + 2, tone(mat.brass, 1));
     }
   }
   if (spec.destroyedSections.legs && !spec.wrecked) {
     breakLine(body, cx - 14, hipY + 2, 28, MECH_TONES.torn);
   }
   body.fillRect(cx - 2, hipY + 1, 5, 6, OXBLOOD.plateVoid);
-  body.fillRect(cx + 1, hipY - 33, 6, 3, OXBLOOD.plateVoid); // head/torso notch between pauldrons
+  body.fillRect(cx + 1, hipY - 33, 6, 3, OXBLOOD.plateVoid);
 
-  shell(body, cx - 14, hipY - 3, 28, 8, steel, { bands: 2, chip: true });
+  shell(body, cx - 14, hipY - 3, 28, 8, steel, { bands: 2 });
 
   if (!spec.destroyedSections.torso || spec.wrecked) {
-    shell(body, cx - 14, hipY - 22, 28, 20, paint, { bands: 5, chip: true });
-    plate(body, cx - 7, hipY - 20, 15, 13, steel, { notch: 'tlbr', chip: true });
+    shell(body, cx - 14, hipY - 22, 28, 20, steel, { bands: 4 });
+    plate(body, cx - 7, hipY - 20, 15, 13, steel, { notch: 'tlbr' });
     body.set(cx, hipY - 20, OXBLOOD.plateVoid);
     body.set(cx + 7, hipY - 20, OXBLOOD.plateVoid);
-    for (let i = 0; i < 3; i++) {
-      body.fillRect(cx - 5, hipY - 16 + i * 3, 11, 2, OXBLOOD.plateVoid);
-      glow.fillRect(cx - 5, hipY - 16 + i * 3, 11, 2, 0xffffff);
+    for (let i = 0; i < 2; i++) {
+      body.fillRect(cx - 5, hipY - 15 + i * 4, 11, 2, OXBLOOD.plateVoid);
+      glow.fillRect(cx - 5, hipY - 15 + i * 4, 11, 2, 0xffffff);
     }
-    teamStrip(body, cx - 13, hipY - 12, 2, 7, mat.teamStencil);
-    scratch(body, cx + 4, hipY - 21, 4, OXBLOOD.plateFacet);
-    body.set(cx - 10, hipY - 10, OXBLOOD.plateVoid);
-    slash(body, cx + 5, hipY - 14, 3, tone(paint, 0), 1);
+    // Interior 3-wide strip so non-visor Foundry Red survives bake
+    foundryStrip(body, cx - 12, hipY - 12, 3, 7, paint);
+    teamStrip(body, cx + 10, hipY - 14, 2, 6, mat.teamStencil);
   } else {
     breakLine(body, cx - 14, hipY - 12, 28, MECH_TONES.torn);
   }
 
-  // Overhanging pauldrons — dominate width at match zoom (crimson-siege bunker-knight)
   const gunSide = forearmReplaced(layout, spec.weapons);
   if (!spec.destroyedSections.arms || spec.wrecked) {
-    pauldron(body, cx - 28, hipY - 26, 18, 16, paint, { trim: steel, chip: true });
-    pauldron(body, cx + 10, hipY - 26, 18, 16, paint, { trim: steel, chip: true });
-    // 4px outward lip per side (spec §3.4)
-    plate(body, cx - 31, hipY - 22, 4, 8, steel, { chip: true });
-    plate(body, cx + 27, hipY - 22, 4, 8, steel, { chip: true });
-    // Steel lip ridge + brass rivets on overhang shelf
-    plate(body, cx - 26, hipY - 24, 12, 4, steel, { staggerR: 1, chip: true });
-    plate(body, cx + 14, hipY - 24, 12, 4, steel, { staggerL: 1, chip: true });
-    for (let i = 0; i < 5; i++) {
-      body.set(cx - 24 + i * 2, hipY - 23, tone(mat.brass, 1));
-      body.set(cx + 16 + i * 2, hipY - 23, tone(mat.brass, 1));
-    }
-    // Deep Void under pauldron overhang (shadow cavity)
+    pauldron(body, cx - 28, hipY - 26, 18, 16, steel, { trim: steel });
+    pauldron(body, cx + 10, hipY - 26, 18, 16, steel, { trim: steel });
+    plate(body, cx - 31, hipY - 22, 4, 8, steel);
+    plate(body, cx + 27, hipY - 22, 4, 8, steel);
+    plate(body, cx - 26, hipY - 24, 12, 4, steel, { staggerR: 1 });
+    plate(body, cx + 14, hipY - 24, 12, 4, steel, { staggerL: 1 });
+    foundryStrip(body, cx - 24, hipY - 23, 8, 2, paint);
+    foundryStrip(body, cx + 16, hipY - 23, 8, 2, paint);
     body.fillRect(cx - 27, hipY - 12, 14, 2, OXBLOOD.plateVoid);
     body.fillRect(cx + 13, hipY - 12, 14, 2, OXBLOOD.plateVoid);
-    // Upper arms under pauldron overhang
-    plate(body, cx - 24, hipY - 12, 8, 11, steel, { chip: true, staggerL: 1 });
-    plate(body, cx + 6, hipY - 18, 4, 4, steel, { chip: true });
+    plate(body, cx - 24, hipY - 12, 8, 11, steel, { staggerL: 1 });
+    plate(body, cx + 6, hipY - 18, 4, 4, steel);
     if (!gunSide) {
-      plate(body, cx + 16, hipY - 12, 8, 11, steel, { chip: true, staggerR: 1 });
+      plate(body, cx + 16, hipY - 12, 8, 11, steel, { staggerR: 1 });
       brassJoint(body, cx + 20, hipY - 2, 1, mat.brass, mat.brassSpec);
     }
     brassJoint(body, cx - 20, hipY - 2, 1, mat.brass, mat.brassSpec);
-    body.set(cx - 26, hipY - 1, tone(steel, 1));
-    body.set(cx - 27, hipY, tone(steel, 2));
-    body.set(cx - 28, hipY + 1, tone(steel, 1));
   } else {
     breakLine(body, cx + 12, hipY - 16, 14, MECH_TONES.torn);
     breakLine(body, cx - 26, hipY - 16, 14, MECH_TONES.torn);
   }
 
-  // Sunk helm between pauldrons — deep Void socket + dual Visor Bleed slits
-  plate(body, cx, hipY - 29, 10, 8, steel, { notch: 'tl', chip: true });
+  // Sunk helm — dual Visor Slit on glow
+  plate(body, cx, hipY - 29, 10, 8, steel, { notch: 'tl' });
   body.fillRect(cx + 1, hipY - 28, 8, 6, OXBLOOD.plateVoid);
   body.fillRect(cx + 2, hipY - 27, 6, 4, OXBLOOD.plateVoid);
-  body.vline(cx + 3, hipY - 26, hipY - 22, tone(steel, 0));
-  body.vline(cx + 6, hipY - 26, hipY - 22, tone(steel, 0));
   if (!mat.wrecked) {
     body.fillRect(cx + 2, hipY - 27, 7, 4, OXBLOOD.plateVoid);
     body.fillRect(cx + 2, hipY - 27, 7, 1, mat.visor);
@@ -388,8 +393,8 @@ function paintSiege(
   if (spec.deployed) {
     for (const dx of [-16, -24]) {
       armoredLimb(body, cx + dx + 10, hipY, cx + dx, gy - 1, 3, steel, { plates: 2 });
-      plate(body, cx + dx - 5, gy - 3, 10, 3, steel, { chip: true });
-      body.fillRect(cx + dx, hipY + 2, 3, 10, OXBLOOD.plateVoid); // void gap between strut and leg
+      plate(body, cx + dx - 5, gy - 3, 10, 3, steel);
+      body.fillRect(cx + dx, hipY + 2, 3, 10, OXBLOOD.plateVoid);
       body.fillRect(cx + dx + 1, hipY + 2, 3, 8, OXBLOOD.plateVoid);
       body.set(cx + dx + 3, hipY + 5, tone(mat.brass, 1));
     }
@@ -406,15 +411,15 @@ function paintSiege(
     const ankleY = gy - 4;
     if (!spec.destroyedSections.legs || spec.wrecked) {
       armoredLimb(body, hipX, hipY, kneeX, kneeY, side.shade ? 6 : 7, steel, {
-        plates: 4,
+        plates: 3,
         shade: side.shade,
       });
-      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, 6, steel, { plates: 3, shade: side.shade });
+      armoredLimb(body, kneeX, kneeY, ankleX, ankleY, 6, steel, { plates: 2, shade: side.shade });
       brassJoint(body, kneeX, kneeY, 2, mat.brass, mat.brassSpec);
       body.vline(kneeX - side.dir * 4, kneeY, ankleY, tone(mat.brass, 1));
-      body.vline(kneeX - side.dir * 4 + 1, kneeY + 1, ankleY - 1, tone(mat.brass, 0));
-      plate(body, kneeX - 6, kneeY - 2, 13, 7, paint, { chip: true, staggerL: 1, notch: 'tr' });
-      plate(body, ankleX - 7, ankleY, 16, 4, steel, { chip: true, notch: 'tl' });
+      plate(body, kneeX - 6, kneeY - 2, 13, 7, steel, { staggerL: 1, notch: 'tr' });
+      foundryStrip(body, kneeX - 4, kneeY, 2, 4, paint);
+      plate(body, ankleX - 7, ankleY, 16, 4, steel, { notch: 'tl' });
     }
   }
   if (spec.destroyedSections.legs && !spec.wrecked) {
@@ -422,66 +427,52 @@ function paintSiege(
   }
   body.fillRect(cx - 2, hipY + 1, 4, 5, OXBLOOD.plateVoid);
 
-  shell(body, cx - 16, hipY - 4, 32, 9, steel, { bands: 2, chip: true });
+  shell(body, cx - 16, hipY - 4, 32, 9, steel, { bands: 2 });
 
   if (!spec.destroyedSections.torso || spec.wrecked) {
-    shell(body, cx - 16, hipY - 24, 32, 22, paint, { bands: 6, chip: true });
-    plate(body, cx - 9, hipY - 22, 19, 15, steel, { notch: 'tlbr', chip: true });
-    plate(body, cx - 22, hipY - 20, 7, 15, steel, { staggerL: 1, chip: true });
-    for (let i = 0; i < 5; i++) {
+    shell(body, cx - 16, hipY - 24, 32, 22, steel, { bands: 5 });
+    plate(body, cx - 9, hipY - 22, 19, 15, steel, { notch: 'tlbr' });
+    plate(body, cx - 22, hipY - 20, 7, 15, steel, { staggerL: 1 });
+    for (let i = 0; i < 4; i++) {
       body.fillRect(cx - 21, hipY - 19 + i * 3, 5, 2, OXBLOOD.plateVoid);
       glow.fillRect(cx - 21, hipY - 19 + i * 3, 5, 2, 0xffffff);
     }
-    plate(body, cx - 14, hipY - 17, 10, 10, steel, { chip: true, notch: 'br' });
-    // Ammo drum on flank (spec §3.5)
+    plate(body, cx - 14, hipY - 17, 10, 10, steel, { notch: 'br' });
+    // Ammo drum flank
     body.disc(cx - 22, hipY - 14, 5, tone(steel, 1));
     body.disc(cx - 22, hipY - 14, 4, tone(steel, 0));
     body.set(cx - 22, hipY - 14, OXBLOOD.plateVoid);
-    body.disc(cx - 9, hipY - 12, 2, mat.teamStencil);
-    body.set(cx - 9, hipY - 12, OXBLOOD.plateVoid);
-    for (let i = 0; i < 4; i++) {
-      body.set(cx - 13 + i * 2, hipY - 10, tone(mat.brass, 1));
-    }
-    teamStrip(body, cx + 12, hipY - 14, 3, 9, mat.teamStencil);
-    scratch(body, cx + 3, hipY - 23, 5, OXBLOOD.plateFacet);
-    slash(body, cx - 2, hipY - 17, 4, tone(paint, 0), 1);
+    foundryStrip(body, cx + 12, hipY - 14, 3, 9, paint);
+    teamStrip(body, cx - 8, hipY - 10, 2, 5, mat.teamStencil);
   } else {
     breakLine(body, cx - 16, hipY - 12, 32, MECH_TONES.torn);
   }
 
-  // Tiered shoulder mass — cannon shelves above eye line, hard overhang
   const gunSide = forearmReplaced(layout, spec.weapons);
   if (!spec.destroyedSections.arms || spec.wrecked) {
-    pauldron(body, cx - 30, hipY - 28, 20, 18, paint, { trim: steel, chip: true });
-    pauldron(body, cx + 10, hipY - 28, 20, 18, paint, { trim: steel, chip: true });
-    // Upper tier shelf — spec §3.5 at gy-66 (6px above lower pauldron lip)
-    plate(body, cx - 28, gy - 66, 14, 6, steel, { chip: true, staggerR: 1 });
-    plate(body, cx + 14, gy - 66, 14, 6, steel, { chip: true, staggerL: 1 });
-    // Crown mass — extends opaque rows above head for baked §6.1 shoulder read
-    plate(body, cx - 26, gy - 74, 12, 8, paint, { chip: true, staggerR: 1 });
-    plate(body, cx + 14, gy - 74, 12, 8, paint, { chip: true, staggerL: 1 });
-    shell(body, cx - 18, gy - 72, 36, 6, steel, { bands: 2, chip: true });
-    for (let i = 0; i < 4; i++) {
-      body.set(cx - 26 + i * 3, gy - 61, tone(mat.brass, 1));
-      body.set(cx + 16 + i * 3, gy - 61, tone(mat.brass, 1));
-    }
-    // Void cavity under overhang
+    pauldron(body, cx - 30, hipY - 28, 20, 18, steel, { trim: steel });
+    pauldron(body, cx + 10, hipY - 28, 20, 18, steel, { trim: steel });
+    plate(body, cx - 28, gy - 66, 14, 6, steel, { staggerR: 1 });
+    plate(body, cx + 14, gy - 66, 14, 6, steel, { staggerL: 1 });
+    plate(body, cx - 26, gy - 74, 12, 8, steel, { staggerR: 1 });
+    plate(body, cx + 14, gy - 74, 12, 8, steel, { staggerL: 1 });
+    shell(body, cx - 18, gy - 72, 36, 6, steel, { bands: 2 });
+    foundryStrip(body, cx - 24, gy - 68, 6, 2, paint);
+    foundryStrip(body, cx + 18, gy - 68, 6, 2, paint);
     body.fillRect(cx - 29, hipY - 13, 16, 2, OXBLOOD.plateVoid);
     body.fillRect(cx + 13, hipY - 13, 16, 2, OXBLOOD.plateVoid);
-    plate(body, cx + 6, hipY - 18, 4, 4, steel, { chip: true });
+    plate(body, cx + 6, hipY - 18, 4, 4, steel);
     if (!gunSide) {
-      plate(body, cx + 18, hipY - 12, 9, 12, steel, { chip: true, staggerR: 1 });
+      plate(body, cx + 18, hipY - 12, 9, 12, steel, { staggerR: 1 });
       brassJoint(body, cx + 22, hipY - 2, 1, mat.brass, mat.brassSpec);
     }
   } else {
     breakLine(body, cx + 12, hipY - 18, 16, MECH_TONES.torn);
   }
 
-  // Tiny recessed knight helm — sunk deep in Void socket between pauldrons
-  plate(body, cx + 1, hipY - 36, 9, 7, steel, { chip: true });
+  plate(body, cx + 1, hipY - 36, 9, 7, steel);
   body.fillRect(cx + 2, hipY - 35, 7, 5, OXBLOOD.plateVoid);
   body.fillRect(cx + 3, hipY - 34, 5, 3, OXBLOOD.plateVoid);
-  body.vline(cx + 5, hipY - 33, hipY - 29, tone(steel, 0));
   if (!mat.wrecked) {
     visorSlit(body, glow, cx + 3, hipY - 33, 5, 1, mat.visor);
     visorSlit(body, glow, cx + 3, hipY - 31, 5, 1, mat.visor);
@@ -511,5 +502,5 @@ export function paintChassis(
       paintSkirmisher(body, glow, mat, layout, spec);
       break;
   }
-  // Void+Facet rim applied once in bakeToCollisionPixels — not here.
+  // Ink Void rim applied once in bakeToCollisionPixels — not here.
 }

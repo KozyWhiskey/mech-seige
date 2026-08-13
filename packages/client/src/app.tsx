@@ -27,7 +27,17 @@ import { LeaderboardScreen } from './screens/LeaderboardScreen';
  * Screens that own the whole viewport (boot, auth, match) render without the
  * persistent command bar; everything else gets it.
  */
-const CHROMELESS: ReadonlySet<Route> = new Set(['boot', 'auth', 'onboarding', 'match']);
+// Hangar and loadout are art-directed against the Neo Foundry refs, which give
+// each of them a full-bleed top bar of their own — the shared command bar would
+// sit above a second navigation strip saying the same things.
+const CHROMELESS: ReadonlySet<Route> = new Set([
+  'boot',
+  'auth',
+  'onboarding',
+  'match',
+  'hangar',
+  'loadout',
+]);
 
 function CurrentScreen({ route }: { route: Route }) {
   switch (route) {

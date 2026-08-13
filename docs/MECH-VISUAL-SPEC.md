@@ -2,8 +2,8 @@
 
 **Status:** Critical design review (2026-08-06)  
 **Audience:** Implementation loop (parent agent)  
-**Canon:** [`docs/ART-DIRECTION.md`](./ART-DIRECTION.md)  
-**Refs:** `packages/client/public/art/refs/predator-steel.png`, `crimson-siege.png`, `scout-chassis-gen.png`
+**Canon:** [`docs/ART-DIRECTION.md`](./ART-DIRECTION.md) — **Neo Foundry** (sticker mechs, Foundry Terminal UI; Oxblood Foundry is prior only)  
+**Refs:** `packages/client/public/art/refs/neo-foundry-*.png` (primary); legacy `predator-steel.png`, `crimson-siege.png`, `scout-chassis-gen.png` for silhouette history only
 
 ---
 
@@ -12,7 +12,7 @@
 **User complaint is valid.** Current procedural mechs read as **grey/red plate blobs**, not robots. The code comments and painter primitives reference the ref quality, but **macro anatomy was sacrificed for micro-plate noise** that does not survive match downscale.
 
 **Bake pipeline: SALVAGEABLE — do not rewrite.**  
-`compose → bake (NN downscale → dilateOpaque(1) → outlineFacetRim(1)) → MechSprite` is the correct architecture for collision-box sprites. Rework **silhouette authoring** in `chassisPainter.ts` / `weaponPainter.ts` / `mountLayout.ts`, not `bake.ts` or `MechSprite.ts` wiring.
+`compose → bake (NN downscale → dilateOpaque(1) → outlineFacetRim(1)) → MechSprite` is the correct architecture for collision-box sprites (Neo Foundry keeps modular hardpoints). Target bake outline: **2px Ink Void** (`#0B0C0F`) per `ART-DIRECTION.md`. Rework **silhouette authoring** in `chassisPainter.ts` / `weaponPainter.ts` / `mountLayout.ts`, not `bake.ts` or `MechSprite.ts` wiring. Do **not** zoom the match camera to enlarge mechs.
 
 **Root cause (one sentence):** Landmarks are authored at native canvas scale as 1–2px features; after ~0.43–0.48 fitScale + dilate + dual Void/Facet ring on a **26–44px-tall** sprite, the robot grammar (head, shoulders, gun mass, leg Z, visor, claws) collapses into an undifferentiated lump.
 
@@ -92,7 +92,7 @@
 
 ### 2.1 What works
 
-- **Palette alignment:** `palette.ts` MATERIALS use ash-brown dirt, Predator Steel rock, Oxblood scrap, Powder Ash edges — matches art dir §6.
+- **Palette alignment:** `palette.ts` MATERIALS should track Neo Foundry art dir §2/§6 (ash terrain, Powder Ash edges, slate→ash sky). Legacy Oxblood/Predator Steel names are prior until Phase 1 retune.
 - **Shader strata:** `terrainShader.ts` hard band quantization, 1–2px edge cap, grit as hash flecks (not fbm soup) — correct industrial read.
 - **Sky/backdrop:** `background.ts` cold slate → Powder Ash horizon, low-chroma ridges — mechs *should* punch against horizon.
 
@@ -125,23 +125,23 @@ Every mech MUST pass the **black cutout test**: export baked alpha silhouette PN
 
 | Landmark | Native spec | Baked Scout (~26px) must show |
 | --- | --- | --- |
-| **Visor Bleed** | Horizontal slit, **≥7×2px** albedo + **≥9×4px** Void recess | ≥2 red pixels wide |
+| **Visor Slit** (Foundry Red) | Horizontal slit, **≥7×2px** albedo + **≥9×4px** Ink Void recess | ≥2 red pixels wide |
 | **Head block** | Distinct bounding box separated from torso by **≥2px transparent or Void gap** | ≥4px tall region |
 | **Shoulder line** | Widest horizontal extent; one side ≥10% wider if gun-heavy | Widest part identifiable |
 | **Torso** | Central mass between shoulders and hips | — |
 | **Leg separation** | **≥3px transparent gap** between legs at hip | ≥1px gap |
 | **Feet** | Claw triangle or tread block **≥8px wide** native | ≥3px ground contact spread |
-| **Brass** | **≥3 visible Brass Rivet pixels** on joints or muzzle | ≥1 gold pixel |
+| **Foundry Red accent** | **≥3** accent pixels on joints / muzzle / stencil (not full-body) | ≥1 red accent pixel |
 | **Team accent** | Stencil strip only; **≤2px wide** native | Optional at match scale |
 
 **Paint order (implementers):**
 
-1. Silhouette mask (Void background, filled limb polygons — can use temporary solid `#3D3D44`).
+1. Silhouette mask (Ink Void background, filled limb polygons — temporary solid Plate Mid ok).
 2. Landmark carve (head gap, leg gap, visor recess, paw split).
-3. Plate shading (steel/paint ramps, max 4 tones).
+3. Plate shading (flat ≤3-tone armor slabs per Neo Foundry).
 4. Weathering (chips/pocks only).
 5. Weapons (overlapping silhouette, not inset).
-6. Single `outlineFacetRim` — **only in bake**, remove pre-bake call in `paintChassis`.
+6. Single exterior outline — **2px Ink Void on bake**, remove pre-bake rim in `paintChassis`.
 
 ### 3.2 Scout — “Wasp” / predator digitigrade
 
@@ -267,13 +267,13 @@ If hardpoint role is `arm_fore` and slot ≥ M:
 
 ### 5.2 Tone / material caps
 
-Per `ART-DIRECTION.md` — enforced in `materials.ts`:
+Per Neo Foundry `ART-DIRECTION.md` — enforce in `materials.ts` (Phase 1+):
 
-- Steel: Void → Predator Steel → Plate Facet (3) + optional 1px specular.
-- Paint: shade → Oxblood → Crimson Hull (3).
-- Brass: 2 + 1 glint.
+- Armor slab: **≤3** tones (Plate Shade → Plate Mid → Plate Light).
+- Outline: **2px Ink Void** `#0B0C0F` on bake.
+- Accent / visor: Foundry Red `#E23D3D` only (no brass-primary / oxblood-primary ramps).
 - **No dither** on mech albedo.
-- Visor Bleed **only** concentrated red on mech body.
+- Heat Amber for heat emissive only.
 
 ### 5.3 Default weapons for empty UI previews
 
@@ -312,8 +312,8 @@ Implement in `MechSilhouette` / `composeMechPixels` wrapper — **not** sim load
 
 - [ ] **Black cutout test** at 200px width: class identifiable by silhouette alone.
 - [ ] **Match zoom (~26px Scout height):** head, legs, feet, gun side identifiable in ≤1s glance test.
-- [ ] **Visor Bleed** visible on all classes (≥2 horizontal red pixels on Scout baked).
-- [ ] **Brass** visible on at least one joint or muzzle per class.
+- [ ] **Visor Slit** visible on all classes (≥2 horizontal Foundry Red pixels on Scout baked).
+- [ ] **Foundry Red accent** visible on at least one joint / muzzle / stencil per class (not brass-primary).
 - [ ] **Scout:** digitigrade Z-leg or clear knee-forward asymmetry vs Skirmisher.
 - [ ] **Bulwark:** widest pauldron span ≥1.25× Skirmisher width baked.
 - [ ] **Siege:** shoulder mass extends above head bbox; deploy struts visible when deployed.
@@ -323,7 +323,7 @@ Implement in `MechSilhouette` / `composeMechPixels` wrapper — **not** sim load
 
 ### 6.2 Hangar full-res
 
-- [ ] Hangar mech at **260px** matches ref **composition** (gun dominates one side, predator head, oxblood panels).
+- [ ] Hangar mech at **260px** matches Neo Foundry ref **composition** (gun dominates one side, thick ink outline, flat ≤3-tone panels, foundry-red accents).
 - [ ] Heat glow additive on vents/visor only — no whole-body bloom.
 - [ ] Barrel blitted at aim pivot for static pose matches turret mount in match.
 
@@ -331,7 +331,7 @@ Implement in `MechSilhouette` / `composeMechPixels` wrapper — **not** sim load
 
 - [ ] Horizon Powder Ash band visible; mech Void outline separates from dirt at feet.
 - [ ] Crater exposes **deep** stratum color within 1 frame of carve.
-- [ ] Scrap tiles show Oxblood/Crimson fleck at least 1/20 visible pixels in scrap regions.
+- [ ] Scrap tiles show Foundry Red / dark scrap fleck at least 1/20 visible pixels in scrap regions (Phase 3 retune).
 - [ ] First-shot debris uses material-appropriate Powder Ash on dirt (VFX smoke + particles).
 - [ ] Screenshot test (HUD cropped): industrial battlefield, not generic green/brown.
 

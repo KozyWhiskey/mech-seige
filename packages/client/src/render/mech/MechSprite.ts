@@ -1,5 +1,5 @@
 /**
- * One mech on the board — Oxblood Foundry pixel sprites (nearest-neighbour).
+ * One mech on the board — Neo Foundry pixel sprites (nearest-neighbour).
  *
  * Redraw policy: pixel buffers rebuild only when a *visual key* changes
  * (deploy, destroyed sections, wrecked, loadout, aim hardpoint). Walk uses a
@@ -406,11 +406,12 @@ export class MechSprite {
 
     this.glow.tint = hc;
     this.glow.alpha = Math.min(1, hi * 1.15 * shimmer);
-    // Soft halo off until critical heat — art dir forbids bloom soup on sprites.
+    // Soft halo suppressed — Neo Foundry forbids bloom soup on sticker sprites.
+    // Keep sprite for API/heat critical path but alpha stays effectively off.
     this.halo.tint = hc;
     this.halo.alpha =
       !this.wrecked && this.displayHeat >= HEAT_BANDS.critical
-        ? Math.max(0, (hi - 0.45) * 0.12 * shimmer)
+        ? Math.max(0, (hi - 0.55) * 0.04 * shimmer)
         : 0;
 
     if (this.flashTimer > 0) {
@@ -442,7 +443,12 @@ export class MechSprite {
     this.turret.visible = !this.wrecked;
 
     const worldH = this.pixelH * this.fitScale;
-    const uiScale = Math.min(1.6, Math.max(0.45, 1 / Math.max(0.001, cameraZoom)));
+    // Counter-scaling the overlay against camera zoom keeps it legible when the
+    // camera pulls back to fit the map, but the old 1.6x ceiling meant the
+    // chrome grew while the mech shrank — at whole-map framing the readout was
+    // several times the size of the unit it described. 1.15 keeps it readable
+    // without letting it outgrow the silhouette.
+    const uiScale = Math.min(1.15, Math.max(0.45, 1 / Math.max(0.001, cameraZoom)));
     this.ui.scale.set(uiScale);
     this.ui.position.set(0, -worldH * 1.08);
 
@@ -466,36 +472,65 @@ export class MechSprite {
     this.rebuild(fake);
   }
 
+  /**
+   * The per-mech status overlay: heat above, section damage under it.
+   *
+   * This used to be a flat 40px wide for every chassis, which is nearly twice
+   * a Scout's 22px collision box — combined with `uiScale` inflating it up to
+   * 1.6x when the camera is zoomed out to fit the map, it rendered as a grey
+   * plank floating over a mech only a few pixels tall. (The three "blocks"
+   * were the bar's own black backing, sliced up by the two white band ticks,
+   * showing through because a cool mech has no fill.)
+   *
+   * Two rules now keep it in proportion:
+   *   - the bar is sized off the chassis, so a Siege gets a wider readout
+   *     than a Scout instead of every mech getting the same slab;
+   *   - nothing draws unless it has something to say. `battle-tiny` is canon
+   *     and its mechs are clean silhouettes, so a mech at zero heat and full
+   *     armour shows no chrome at all. Clutter appears exactly when the
+   *     player needs it, which is also when they'll actually read it.
+   */
   private updateHeatBar(mech: MechState): void {
-    const w = 40;
-    const h = 5;
     const g = this.heatBar;
     g.clear();
     if (!mech.alive) return;
 
-    g.roundRect(-w / 2 - 1, -1, w + 2, h + 2, 2).fill({ color: 0x000000, alpha: 0.5 });
+    // Tied to the collision box, with a floor so a Scout stays legible and a
+    // ceiling so a Siege doesn't grow a billboard.
+    const w = Math.max(14, Math.min(30, this.chassis.width * 0.85));
+    const h = 3;
+
     const frac = Math.max(0, Math.min(1, mech.heat / 100));
-    const col =
-      mech.heat >= HEAT_BANDS.critical
-        ? 0xff5a2a
-        : mech.heat >= HEAT_BANDS.elevated
-          ? 0xffb03a
-          : 0x66d0ff;
-    if (frac > 0) g.roundRect(-w / 2, 0, w * frac, h, 1.5).fill({ color: col });
-    for (const b of [HEAT_BANDS.elevated, HEAT_BANDS.critical]) {
-      g.rect(-w / 2 + (w * b) / 100, -1, 1, h + 2).fill({ color: 0xffffff, alpha: 0.45 });
+    if (frac > 0.01) {
+      g.rect(-w / 2 - 1, -1, w + 2, h + 2).fill({ color: 0x000000, alpha: 0.55 });
+      const col =
+        mech.heat >= HEAT_BANDS.critical
+          ? 0xff5a2a
+          : mech.heat >= HEAT_BANDS.elevated
+            ? 0xffb03a
+            : 0x66d0ff;
+      g.rect(-w / 2, 0, w * frac, h).fill({ color: col });
+      // The band ticks are gone: at 3px tall they read as breaks in the bar
+      // rather than thresholds, and the rail's cell meter carries the bands.
     }
 
-    const pipY = h + 3;
     const order: MechSection[] = ['legs', 'torso', 'arms'];
-    const pipW = w / 3 - 2;
+    const damaged = order.some((s) => {
+      const sec = mech.sections[s];
+      return sec.destroyed || (sec.maxHp > 0 && sec.hp < sec.maxHp);
+    });
+    if (!damaged) return;
+
+    const pipY = frac > 0.01 ? h + 2 : 0;
+    const gap = 1;
+    const pipW = (w - gap * 2) / 3;
     for (let i = 0; i < 3; i++) {
       const s = mech.sections[order[i]];
       const f = s.maxHp > 0 ? Math.max(0, s.hp / s.maxHp) : 0;
-      const x = -w / 2 + i * (pipW + 3);
-      g.rect(x, pipY, pipW, 2.5).fill({ color: 0x000000, alpha: 0.55 });
+      const x = -w / 2 + i * (pipW + gap);
+      g.rect(x, pipY, pipW, 2).fill({ color: 0x000000, alpha: 0.6 });
       if (f > 0) {
-        g.rect(x, pipY, pipW * f, 2.5).fill({
+        g.rect(x, pipY, pipW * f, 2).fill({
           color: order[i] === 'torso' ? UI.damageTorso : order[i] === 'legs' ? UI.damageLegs : UI.damageArms,
         });
       }

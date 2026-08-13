@@ -1,0 +1,820 @@
+/* ==========================================================================
+   NEO FOUNDRY — screen layouts
+   Compositions traced from the reference art. Each block names the ref it is
+   matched against so a later pass can diff against the same image.
+
+   Isolated from `screens.css` on purpose: that file still drives the screens
+   that haven't been art-directed yet, and mixing the two would make it
+   impossible to tell which rules are canon.
+   ========================================================================== */
+
+/* ==========================================================================
+   MAIN MENU — neo-foundry-main-menu.png
+   Title lockup hard-left over a full-bleed scene that bleeds off the right.
+   ========================================================================== */
+
+.menu {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(520px, 48%) 1fr;
+  align-items: center;
+}
+
+/* The scene is the page background, not a panel — it runs to all four edges
+   and the title sits on top of it. A left-weighted scrim keeps the type
+   legible over the busy rubble without flattening the art. */
+.menu__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    url('/art/neo/menu-scene.png') right center / auto 100% no-repeat,
+    var(--void);
+  pointer-events: none;
+}
+/* The crop is pinned right at its natural width, so its left edge lands
+   around 48% on a 16:10 viewport. The scrim has to be still near-opaque at
+   that point or the cut shows as a hard vertical seam — hence the long solid
+   run before the feather rather than a simple fade from 0. */
+.menu__scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #000 0%,
+      #000 51%,
+      rgb(0 0 0 / 0.55) 63%,
+      transparent 78%
+    ),
+    linear-gradient(0deg, rgb(0 0 0 / 0.6), transparent 40%);
+}
+
+.menu__left {
+  position: relative;
+  z-index: 1;
+  padding: var(--s6) var(--s5) var(--s6) clamp(var(--s5), 4vw, 72px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* --- Title lockup ---------------------------------------------------------
+   Two poster-weight words on black slabs, offset hard down-right. Anton has
+   almost no sidebearing, so the slab needs asymmetric padding to look even. */
+
+.menu__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: none;
+}
+
+.menu__word {
+  display: block;
+  font-family: var(--f-poster);
+  font-size: var(--t-poster);
+  font-weight: 400;
+  /* Anton's cap-height nearly fills its em box, so the slab is trimmed with a
+     sub-1 line-height and the descender space clawed back by the padding. */
+  line-height: 0.78;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  background: var(--ink-line);
+  padding: 0.13em 0.1em 0.1em;
+  box-shadow: 8px 8px 0 rgb(0 0 0 / 0.9);
+  /* The ref's poster face is wider than Anton at the same cap height. A small
+     horizontal stretch closes most of that gap; much past 1.08 and the stems
+     start to look smeared. */
+  transform: scaleX(1.07);
+  transform-origin: left center;
+}
+.menu__word--mech {
+  color: var(--foundry);
+  z-index: 1;
+}
+.menu__word--siege {
+  color: #d8d3cc;
+  margin-top: -0.06em;
+}
+
+.menu__tagline {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  background: var(--ink-line);
+  box-shadow: 9px 9px 0 rgb(0 0 0 / 0.85);
+  align-self: flex-start;
+  flex: none;
+}
+.menu__tagline span {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a9a49c;
+  white-space: nowrap;
+}
+.menu__tagline i {
+  display: block;
+  width: clamp(40px, 8vw, 120px);
+  height: 5px;
+  background: var(--foundry);
+  box-shadow: 0 9px 0 var(--plate-steel);
+}
+
+/* --- Access panel ---------------------------------------------------------
+   The ref has bare DEPLOY / HANGAR plates here; the real game needs an auth
+   form in the same slot, so it gets the same slab treatment and the primary
+   action keeps the ref's red DEPLOY styling. */
+
+.menu__access {
+  max-width: 620px;
+  flex: none;
+}
+.menu__modes {
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--s3);
+}
+.menu__modes .nf-btn {
+  flex: 1;
+  padding: 7px var(--s3);
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+}
+.menu__lede {
+  font-family: var(--f-body);
+  font-size: var(--t-md);
+  color: var(--ink-2);
+  margin-bottom: var(--s3);
+  line-height: 1.4;
+}
+.menu__foot {
+  margin-top: var(--s3);
+  font-family: var(--f-body);
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+  text-align: center;
+}
+.menu__cta {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  justify-content: center;
+}
+/* The emblem box the ref puts on the left end of the DEPLOY plate. */
+.menu__cta-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 2px solid currentColor;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-sm);
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.menu__pitch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: 620px;
+  flex: none;
+}
+.menu__pitch li {
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  gap: var(--s3);
+  align-items: baseline;
+  border-left: 3px solid var(--foundry);
+  padding-left: var(--s3);
+}
+.menu__pitch b {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--amber-text);
+}
+.menu__pitch span {
+  font-family: var(--f-body);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+
+@media (max-width: 1080px) {
+  .menu {
+    grid-template-columns: 1fr;
+  }
+  .menu__scene::after {
+    background: linear-gradient(0deg, rgb(0 0 0 / 0.92) 30%, rgb(0 0 0 / 0.6));
+  }
+}
+
+/* ==========================================================================
+   HANGAR — neo-foundry-hangar.png
+   Top bar / chassis rail / bay / stats rail / action bar.
+   ========================================================================== */
+
+.hangar2 {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 300px 1fr 340px;
+  grid-template-areas:
+    'top  top  top'
+    'left bay  right'
+    'foot foot foot';
+  gap: var(--s3);
+  padding: var(--s3);
+}
+
+/* --- Top bar --------------------------------------------------------------- */
+.hangar2__top {
+  grid-area: top;
+  display: flex;
+  align-items: stretch;
+  gap: var(--s3);
+}
+.hangar2__brand {
+  --nc: var(--notch);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s5) var(--s2) var(--s3);
+  background: var(--hull);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  border-bottom: 2px solid var(--ink-line);
+}
+.hangar2__brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--foundry);
+}
+.hangar2__brand-mark svg {
+  width: 100%;
+  height: 100%;
+}
+.hangar2__brand-name {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-2xl);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #e4e0d8;
+}
+.hangar2__brand-sub {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: var(--t-sm);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  line-height: 1.1;
+}
+.hangar2__topspacer {
+  flex: 1;
+}
+.hangar2__purse {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.hangar2__coin {
+  --nc: var(--notch-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px var(--s4) 6px var(--s3);
+  background: var(--hull);
+  border: 2px solid var(--ink-line);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  font-family: var(--f-data);
+  font-size: var(--t-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.hangar2__coin b {
+  color: var(--amber-text);
+  font-weight: 500;
+}
+
+/* --- Left rail ------------------------------------------------------------- */
+.hangar2__left {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-height: 0;
+}
+.hangar2__chassis {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s2);
+}
+.hangar2__classname {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-2xl);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--amber-text);
+}
+.hangar2__classsub {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: var(--t-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: var(--s3);
+}
+.hangar2__traits {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: var(--s3);
+}
+.hangar2__traits li {
+  font-family: var(--f-data);
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.hangar2__traits li::before {
+  content: '> ';
+  color: var(--ink-3);
+}
+.hangar2__glyphs {
+  display: flex;
+  gap: var(--s2);
+}
+.hangar2__glyph {
+  --nc: var(--notch-xs);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 40px;
+  background: var(--plate-deep);
+  border: 1px solid var(--ink-line-2);
+  color: var(--ink-2);
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+}
+
+.hangar2__brief {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--ink-line-2);
+  font-family: var(--f-body);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* --- Bay ------------------------------------------------------------------- */
+.hangar2__bay {
+  grid-area: bay;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #0d0e0f;
+  border: 2px solid var(--ink-line);
+}
+.hangar2__bayart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+/* Vignette so the bay art sits under the callouts rather than competing. */
+.hangar2__bay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(85% 75% at 50% 45%, transparent 45%, rgb(0 0 0 / 0.72) 100%);
+}
+.hangar2__baytag {
+  position: absolute;
+  left: var(--s3);
+  bottom: var(--s3);
+  z-index: 5;
+  font-family: var(--f-data);
+  font-size: var(--t-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  background: rgb(0 0 0 / 0.6);
+  padding: 3px 8px;
+}
+
+/* --- Right rail ------------------------------------------------------------ */
+.hangar2__right {
+  grid-area: right;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-height: 0;
+}
+.hangar2__slots {
+  display: flex;
+  flex-direction: column;
+}
+.hangar2__slot {
+  display: grid;
+  grid-template-columns: 1fr 68px;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ink-line);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+.hangar2__slot:last-child {
+  border-bottom: 0;
+}
+.hangar2__slot:hover,
+.hangar2__slot[data-active='true'] {
+  background: rgb(191 115 32 / 0.1);
+}
+.hangar2__slot-kind {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber-text);
+  line-height: 1.3;
+}
+.hangar2__slot-name {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1.05;
+}
+.hangar2__slot-sub {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  line-height: 1.3;
+}
+.hangar2__slot img {
+  width: 68px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.8));
+}
+.hangar2__slot-empty {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 40px;
+  border: 1px dashed var(--ink-line-2);
+  color: var(--ink-dim);
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+}
+
+/* --- Action bar ------------------------------------------------------------ */
+.hangar2__foot {
+  grid-area: foot;
+  display: grid;
+  grid-template-columns: 300px 1fr 340px;
+  gap: var(--s3);
+  align-items: stretch;
+}
+.hangar2__footmid {
+  display: flex;
+  gap: var(--s3);
+}
+.hangar2__footmid .nf-btn {
+  flex: 1;
+}
+.hangar2__deploy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hangar2__warn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: 4px;
+  background: var(--foundry-wash);
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--t-xs);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #f4ded9;
+}
+
+@media (max-width: 1280px) {
+  .hangar2,
+  .hangar2__foot {
+    grid-template-columns: 250px 1fr 290px;
+  }
+}
+
+/* ==========================================================================
+   LOADOUT — neo-foundry-loadout.png
+   Angled red header / bay panel + stats / weapon card grid / icon rail.
+   ========================================================================== */
+
+.loadout2 {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--s3);
+  padding: var(--s3);
+}
+
+/* --- Angled header --------------------------------------------------------- */
+.loadout2__top {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.loadout2__title {
+  display: flex;
+  align-items: center;
+  padding: var(--s2) clamp(var(--s6), 7vw, 108px) var(--s2) var(--s5);
+  background: var(--foundry);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-3xl);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #ece6de;
+}
+.loadout2__title i {
+  color: rgb(236 230 222 / 0.55);
+  font-style: normal;
+  margin-right: var(--s3);
+}
+.loadout2__meta {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  padding: var(--s2) var(--s4);
+  margin-left: -34px;
+  padding-left: 54px;
+  background: var(--hull);
+  border-bottom: 2px solid var(--ink-line);
+}
+.loadout2__metacell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.loadout2__metacell b {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1;
+}
+.loadout2__metacell span {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.loadout2__metacell .nf-num {
+  font-size: var(--t-lg);
+  color: var(--ink);
+}
+
+/* --- Body grid ------------------------------------------------------------- */
+.loadout2__body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(360px, 42%) 1fr 92px;
+  gap: var(--s3);
+}
+
+.loadout2__bay {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0d0e0f;
+  border: 2px solid var(--ink-line);
+}
+.loadout2__bayart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Anchored to the top so the mech's head and shoulders always stay in
+     frame; the stats panel covers the floor at the bottom anyway. */
+  object-position: center top;
+}
+.loadout2__bay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.88) 4%, transparent 42%);
+}
+.loadout2__baystats {
+  position: relative;
+  z-index: 2;
+  margin: auto var(--s3) var(--s3);
+}
+.loadout2__statgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--s5);
+}
+.loadout2__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 0;
+}
+.loadout2__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.loadout2__bar span {
+  font-family: var(--f-data);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* --- Weapon grid ----------------------------------------------------------- */
+.loadout2__inv {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.loadout2__invhead {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s2) var(--s3);
+  flex: none;
+}
+.loadout2__invtitle {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  line-height: 1;
+}
+.loadout2__grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: var(--s3);
+  padding: 0 var(--s3) var(--s3);
+  align-content: start;
+}
+
+/* --- Icon rail ------------------------------------------------------------- */
+.loadout2__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-height: 0;
+  overflow-y: auto;
+}
+.loadout2__railbtn {
+  --nc: var(--notch-xs);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: var(--s3) 4px;
+  background: var(--plate);
+  border: 2px solid var(--ink-line);
+  cursor: pointer;
+  clip-path: polygon(
+    var(--nc) 0,
+    100% 0,
+    100% calc(100% - var(--nc)),
+    calc(100% - var(--nc)) 100%,
+    0 100%,
+    0 var(--nc)
+  );
+  color: var(--ink-2);
+  transition: all var(--dur-fast) var(--ease);
+}
+.loadout2__railbtn:hover {
+  background: var(--plate-hi);
+  color: var(--ink);
+}
+.loadout2__railbtn span {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.loadout2__railbtn--stat {
+  margin-top: auto;
+  cursor: default;
+}
+.loadout2__railbtn--stat b {
+  font-family: var(--f-data);
+  font-size: var(--t-md);
+  color: var(--ink);
+}
+
+/* --- Action bar ------------------------------------------------------------ */
+.loadout2__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.loadout2__foot-spacer {
+  flex: 1;
+}
+
+@media (max-width: 1240px) {
+  .loadout2__body {
+    grid-template-columns: minmax(300px, 36%) 1fr 82px;
+  }
+}

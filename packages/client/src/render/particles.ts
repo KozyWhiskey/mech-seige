@@ -1,11 +1,11 @@
 /**
  * A single pooled particle system used by every VFX in the game — debris, sparks, smoke,
- * embers, dust, trails. One fixed-size pool of `Sprite`s, never grown, never per-frame
+ * embers, powder grit, trails. One fixed-size pool of `Sprite`s, never grown, never per-frame
  * allocated. `update()` walks only the active slots.
  *
- * Particles are soft round dots by default (shares `getSoftDotTexture` with `MechSprite`,
- * so no extra GPU texture). Setting `stretch: true` elongates the sprite along its velocity
- * vector, which reads as a spark/streak instead of a puff without a second texture.
+ * Particles share `getSoftDotTexture` with `MechSprite`. Neo Foundry VFX keeps soft bloom down
+ * by spawning small/stubby sizes and preferring `stretch: true` sparks over expanding orbs.
+ * Setting `stretch: true` elongates along velocity (spark/streak vs puff) without a second texture.
  */
 
 import { Container, Sprite } from 'pixi.js';

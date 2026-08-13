@@ -306,16 +306,20 @@ the AI can **run the real sim** to solve shots rather than approximating ballist
 
 ## 9. Art & audio direction
 
-Solo-dev-realistic and deliberately non-photorealistic.
+Solo-dev-realistic and deliberately non-photorealistic. **Canon aesthetic: Neo Foundry** — full
+rules and palette in [`docs/ART-DIRECTION.md`](./ART-DIRECTION.md) (Oxblood Foundry is prior only).
 
-- **Silhouette first.** Mechs read as strong black shapes against a bright sky. Class must be
-  identifiable at 200px. Detail lives in the silhouette, not the texture.
-- **Palette:** three flat tones per mech (base / accent / heat glow) over gritty industrial
-  terrain. Heat glow intensity is driven directly by the heat stat — the mech visibly runs hot.
+- **Silhouette first.** Sticker mechs with thick ink outlines read as strong shapes against a cold
+  slate→ash sky. Class must stay identifiable at match scale (tiny on a large map). Detail lives
+  in the silhouette, not the texture.
+- **Palette:** ≤3 flat armor tones + foundry-red accents / visor slit over powder-ash industrial
+  terrain. Heat glow (amber) intensity is driven by the heat stat — the mech visibly runs hot.
 - **Terrain:** layered flat-color strata with a hand-drawn edge. Craters expose the layer
   beneath, so the board visibly accumulates history.
-- **Camera:** follows projectiles with a slight lead, punches in on impact, shakes by damage.
-  Free-look between turns.
+- **Camera:** whole-map battle framing (do not zoom to enlarge mechs). Follows projectiles with a
+  slight lead, punches in on impact, shakes by damage. Free-look between turns.
+- **UI:** Foundry Terminal — neo-brutalist thick borders, hard offset shadows, flat panels
+  (foundry-red accent; amber for heat only). See art direction doc.
 - **Audio is the feedback channel.** Each weapon has a distinct launch, flight, and impact
   triad. Heat has an escalating hum; the critical-heat klaxon is audible to all players.
 

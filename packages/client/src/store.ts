@@ -1501,7 +1501,7 @@ function projectEvents(events: SimEvent[], set: Set, get: Get): void {
       case 'ShieldRaised':
         pushFeed(set, get, {
           kind: 'shield',
-          accent: 'cyan',
+          accent: 'ion',
           text: `${mechName(get(), ev.mechId)} shielded — ${Math.round(ev.amount)} absorb, ${ev.turns} turn${ev.turns === 1 ? '' : 's'}`,
         });
         break;

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { fixed, JUMP_COST, moveCostPerTick, TICKS_PER_SECOND } from '@mech/sim';
-import type { MechId } from '@mech/sim';
+import type { MechId, MechSection } from '@mech/sim';
 import { isLocalTurn, useStore } from '../store';
-import { Button, Chip, Modal } from './_ui/kit';
-import { HeatBar, SectionPips, ShieldBar, SlotBadge, teamColor } from './_ui/mech';
+import { Button, Modal } from './_ui/kit';
+import { NFButton } from './_ui/foundry';
+import { teamColor } from './_ui/mech';
 import { useKeybinds, keyLabel } from '../hooks/useKeybinds';
 import { useTicker } from '../hooks/useTicker';
 
@@ -25,6 +26,60 @@ interface RendererLike {
   setGhost(angleDeg: number, power: number): void;
   setAnimationSpeed(mult: number): void;
   setBinds(binds: Partial<Record<'angleUp' | 'angleDown' | 'powerUp' | 'powerDown' | 'fire', string>>): void;
+}
+
+/**
+ * Armour rows in the order the battle-tiny ref stacks them: what shoots, what
+ * kills you, what carries you.
+ */
+const SECTION_ROWS: [MechSection, string][] = [
+  ['arms', 'Arm'],
+  ['torso', 'Core'],
+  ['legs', 'Leg'],
+];
+
+/** Heat colour band — mirrors GDD 4.3 so the HUD and the hull agree. */
+function heatTone(heat: number): 'heat' | 'hot' | 'crit' {
+  if (heat >= 85) return 'crit';
+  if (heat >= 60) return 'hot';
+  return 'heat';
+}
+
+/**
+ * A labelled row of ten discrete cells. The refs never draw a continuous bar —
+ * every meter is cells, which is also what makes a one-cell change legible at
+ * a glance mid-turn.
+ */
+function Cells({
+  label,
+  value,
+  max,
+  tone,
+  readout,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  tone?: 'heat' | 'hot' | 'crit' | 'shield';
+  readout?: string;
+}) {
+  const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  // Round up so a mech on its last sliver of armour still shows one lit cell
+  // rather than reading as already dead.
+  const on = value > 0 ? Math.max(1, Math.round(pct * 10)) : 0;
+  return (
+    <div className="hud2__meter">
+      <div className="hud2__meterhead">
+        <span>{label}</span>
+        <span>{readout ?? Math.round(value)}</span>
+      </div>
+      <div className="hud2__cells" data-tone={tone}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} className="hud2__cell" data-on={i < on} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function MatchScreen() {
@@ -172,6 +227,8 @@ export function MatchScreen() {
   const canAct = local && !animating && !commandInFlight && !paused && !spectating;
   const armsOffline = !!active?.sections.arms.destroyed;
   const selectedAmmo = active ? active.ammo[aim.hardpointIndex] : 0;
+  const selectedWeaponId = active?.loadout.hardpoints[aim.hardpointIndex] ?? null;
+  const selectedWeapon = selectedWeaponId && content ? content.weapons[selectedWeaponId] : null;
   const canFire = canAct && !armsOffline && selectedAmmo !== 0;
   const turnPhase: 'yours' | 'resolving' | 'waiting' | 'spectating' = spectating
     ? 'spectating'
@@ -293,39 +350,41 @@ export function MatchScreen() {
         )}
       </div>
 
-      {/* ---- top: turn queue + timer ---------------------------------- */}
-      <div className="matchhud__top">
-        <ol className="turnqueue" aria-label="Turn order">
-          {matchState.queue.slice(0, 6).map((q, i) => {
-            const m = matchState.mechs[q.mechId];
-            if (!m) return null;
-            return (
-              <li key={`${q.mechId}-${i}`} className="turnqueue__item" data-active={q.mechId === matchState.activeMechId}>
-                <span className="turnqueue__dot" style={{ background: teamColor(m.team) }} />
-                <span className="u-tiny">{m.name}</span>
-              </li>
-            );
-          })}
-        </ol>
+      {/* The turn queue, wind banner and timer that used to sit across the top
+          have moved into the rail's TURN panel and the bottom wind strip,
+          matching the battle-tiny ref — the top of the frame is sky, and
+          anything floating there competes with the arc of the shot. */}
+
+      {/* ---- bottom strip: wind + power scale ---------------------------- */}
+      <div className="hud2__bottom">
         <div
-          className="windbanner"
-          title={`Wind ${fixed.toFloat(matchState.wind.strength).toFixed(1)}, blowing ${matchState.wind.direction === 1 ? 'right' : 'left'}`}
+          className="hud2__wind"
+          title={`Wind ${fixed.toFloat(matchState.wind.strength).toFixed(1)}, blowing ${
+            matchState.wind.direction === 1 ? 'right' : 'left'
+          }`}
         >
-          <span className="windbanner__label u-stencil">Wind</span>
-          <span
-            className="windbanner__arrow"
-            aria-hidden="true"
-            style={{ transform: matchState.wind.direction === 1 ? 'scaleX(1)' : 'scaleX(-1)' }}
-          >
-            &#10132;
+          <span className="hud2__label" style={{ margin: 0 }}>
+            Wind
           </span>
-          <span className="windbanner__val u-mono">
-            {fixed.toFloat(matchState.wind.strength).toFixed(1)}
-          </span>
+          <b>{fixed.toFloat(matchState.wind.strength).toFixed(1)}</b>
+          <i aria-hidden="true">{matchState.wind.direction === 1 ? '»' : '«'}</i>
         </div>
-        <div className="turntimer" data-urgent={urgent}>
-          <span className="u-mono turntimer__n">{remaining}</span>
-          <span className="u-tiny u-stencil">sec</span>
+        <div className="hud2__scale">
+          <span className="hud2__label" style={{ margin: 0 }}>
+            Turn {matchState.round}
+          </span>
+          <span className="hud2__scaletrack" aria-hidden="true">
+            <span className="hud2__scaleline" />
+            {[0, 25, 50, 75, 100].map((t) => (
+              <span key={t}>
+                <span className="hud2__scaletick" style={{ left: `${t}%` }} />
+                <span className="hud2__scalenum" style={{ left: `${t}%` }}>
+                  {t}
+                </span>
+              </span>
+            ))}
+            <span className="hud2__scalepip" style={{ left: `${Math.round(aim.power)}%` }} />
+          </span>
         </div>
       </div>
 
@@ -368,278 +427,289 @@ export function MatchScreen() {
 
       {/* ---- right sidebar: active mech readouts ------------------------- */}
       {active && (
-        <div className="matchhud__side">
-          {/* Roster: every mech at a glance. Click a row (or the mech itself on
-              the battlefield) to pin its details in the card below. */}
-          <div className="roster" role="list" aria-label="Mech status">
-            {matchState.mechs.map((m) => {
-              const isActive = m.id === matchState.activeMechId;
-              const isMine = localMechIds.includes(m.id);
-              const isInspected = m.id === inspectedMechId;
-              const core = m.sections.torso;
-              const corePct = core.maxHp > 0 ? (core.hp / core.maxHp) * 100 : 0;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="listitem"
-                  className="roster__row"
-                  data-active={isActive}
-                  data-inspected={isInspected}
-                  data-dead={!m.alive}
-                  onClick={() => inspectMech(m.id)}
-                  title={`${m.name} — core ${core.hp}/${core.maxHp}, heat ${Math.round(m.heat)}`}
-                >
-                  <span className="roster__dot" style={{ background: teamColor(m.team) }} />
-                  <span className="roster__name">
-                    {m.name}
-                    {isMine && <span className="roster__you">YOU</span>}
-                  </span>
-                  <span className="roster__bars">
-                    <span className="roster__bar" title={`Core ${core.hp}/${core.maxHp}`}>
-                      <span
-                        className="roster__barfill"
-                        style={{ width: `${corePct}%`, background: 'var(--sec-torso)' }}
-                      />
-                    </span>
-                    <span className="roster__bar roster__bar--heat" title={`Heat ${Math.round(m.heat)}`}>
-                      <span
-                        className="roster__barfill"
-                        style={{
-                          width: `${Math.min(100, m.heat)}%`,
-                          background:
-                            m.heat >= 85
-                              ? 'var(--heat-critical)'
-                              : m.heat >= 60
-                                ? 'var(--heat-elevated)'
-                                : 'var(--heat-nominal)',
-                        }}
-                      />
-                    </span>
-                  </span>
-                  <span className="roster__hp u-mono">{m.alive ? core.hp : '—'}</span>
-                </button>
-              );
-            })}
+        <div className="hud2">
+          {/* ---- TURN ---------------------------------------------------- */}
+          <div className="hud2__panel">
+            <div className="hud2__inner">
+              <div className="hud2__turn">
+                <b>Turn {String(matchState.round).padStart(2, '0')}</b>
+                <span className="hud2__clock" data-urgent={urgent}>
+                  {remaining}s
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Read-only detail for a pinned mech. Only shown when it isn't the
-              one already detailed by the control card below. */}
-          {inspected && inspected.id !== active.id && (
-            <div className="mechcard mechcard--inspect">
-              <div className="row row--between">
-                <span className="u-stencil">{inspected.name}</span>
-                <Chip tone={inspected.alive ? 'amber' : 'bad'}>
-                  {inspected.alive ? inspectedChassis?.className ?? 'Mech' : 'Destroyed'}
-                </Chip>
-              </div>
-              <HeatBar heat={inspected.heat} compact />
-              <ShieldBar shield={inspected.shield} turns={inspected.shieldTurns} />
-              <SectionPips sections={inspected.sections} compact />
-              <div className="inspect__loadout">
-                {inspected.loadout.hardpoints.map((wid, i) => {
-                  const w = wid && content ? content.weapons[wid] : null;
-                  const ammo = inspected.ammo[i];
-                  return (
-                    <div key={i} className="inspect__hp">
-                      <span className="u-tiny u-dim">{w ? w.name : 'Empty'}</span>
-                      {w && (
-                        <span className="u-mono u-tiny">{ammo === -1 ? '∞' : ammo}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <button type="button" className="linkbtn u-tiny" onClick={() => inspectMech(null)}>
-                Close
-              </button>
-            </div>
-          )}
+          {/* ---- UNIT ---------------------------------------------------- */}
+          <div className="hud2__panel">
+            <div className="hud2__inner">
+              <span className="hud2__label">Unit</span>
+              <span className="hud2__value">{active.name}</span>
 
-          <div className="mechcard">
-            <div className="row row--between">
-              <span className="u-stencil">{active.name}</span>
-              <Chip
-                tone={
-                  !active.alive
-                    ? 'bad'
-                    : turnPhase === 'yours'
-                      ? 'ok'
-                      : turnPhase === 'resolving'
-                        ? 'amber'
-                        : 'amber'
-                }
+              <Cells label="Heat" value={active.heat} max={100} tone={heatTone(active.heat)} />
+              {SECTION_ROWS.map(([key, label]) => {
+                const sec = active.sections[key];
+                return (
+                  <Cells
+                    key={key}
+                    label={label}
+                    value={sec.hp}
+                    max={sec.maxHp}
+                    readout={sec.destroyed ? 'OUT' : `${sec.hp}/${sec.maxHp}`}
+                  />
+                );
+              })}
+              {active.shield > 0 && (
+                <Cells
+                  label={`Shield · ${active.shieldTurns}t`}
+                  value={active.shield}
+                  max={active.shield}
+                  tone="shield"
+                />
+              )}
+              <Cells
+                label="Move"
+                value={Math.max(0, active.moveRemaining - moveUsed)}
+                max={chassis?.moveBudget ?? 100}
+                tone="shield"
+                readout={`${Math.max(0, Math.round(active.moveRemaining - moveUsed))}${aim.jump ? ' ·J' : ''}`}
+              />
+
+              <span
+                className="hud2__chip"
+                data-tone={!active.alive ? 'bad' : turnPhase === 'yours' ? 'ok' : 'amber'}
               >
                 {!active.alive
                   ? 'Down'
                   : turnPhase === 'yours'
                     ? 'Your turn'
                     : turnPhase === 'resolving'
-                      ? 'Resolving'
-                      : 'Waiting'}
-              </Chip>
-            </div>
-            <div className="mechcard__vitals">
-              <div className="vital">
-                <span className="vital__k u-tiny u-dim">Heat</span>
-                <HeatBar heat={active.heat} compact />
-              </div>
-              <div className="vital">
-                <span className="vital__k u-tiny u-dim">
-                  Shield{active.shieldTurns > 0 ? ` · ${active.shieldTurns}t` : ''}
-                </span>
-                <ShieldBar shield={active.shield} turns={active.shieldTurns} />
-              </div>
-              <div className="vital">
-                <span className="vital__k u-tiny u-dim">Armor</span>
-                <SectionPips sections={active.sections} compact />
-              </div>
-              <div className="vital vital--move">
-                <span className="vital__k u-tiny u-dim">Move</span>
-                <div className="meter u-grow" style={{ height: 6 }}>
-                  <div
-                    className="meter__fill"
-                    style={{
-                      width: `${chassis ? Math.max(0, (100 * (active.moveRemaining - moveUsed)) / chassis.moveBudget) : 0}%`,
-                      background: 'var(--coolant)',
-                    }}
-                  />
-                </div>
-                <span className="u-mono u-tiny">
-                  {Math.max(0, Math.round(active.moveRemaining - moveUsed))}
-                  {aim.jump ? ' ·J' : ''}
-                </span>
-              </div>
-            </div>
-          </div>
+                      ? commandInFlight && !animating
+                        ? 'Submitting'
+                        : 'Resolving'
+                      : 'Enemy turn'}
+              </span>
 
-          <div className="weaponpicker" role="listbox" aria-label="Hardpoints">
-            {active.loadout.hardpoints.map((weaponId, i) => {
-              const weapon = weaponId && content ? content.weapons[weaponId] : null;
-              const ammo = active.ammo[i];
-              const empty = !weapon;
-              const dry = !!weapon && ammo === 0;
-              const offline = active.sections.arms.destroyed;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  role="option"
-                  aria-selected={aim.hardpointIndex === i}
-                  className="weaponpicker__slot"
-                  data-active={aim.hardpointIndex === i}
-                  data-dry={dry || undefined}
-                  data-offline={offline || undefined}
-                  disabled={empty || dry || offline || !canAct}
-                  onClick={() => selectHardpoint(i)}
-                >
-                  <SlotBadge size={weapon?.slot ?? 'S'} filled={!!weapon} />
-                  <span className="weaponpicker__body u-grow">
-                    <span className="u-tiny">{weapon?.name ?? 'Empty'}</span>
-                    {weapon && (
-                      <span className="weaponpicker__meta u-mono u-tiny u-dim">
-                        {weapon.heat}° · {ammo < 0 ? '∞' : `${ammo} rnd`}
+              {/* Roster — click a row to pin that mech's detail below. */}
+              <div className="hud2__roster" role="list" aria-label="Mech status">
+                {matchState.mechs.map((m) => {
+                  const core = m.sections.torso;
+                  const pct = core.maxHp > 0 ? (core.hp / core.maxHp) * 100 : 0;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="listitem"
+                      className="hud2__unit"
+                      data-active={m.id === matchState.activeMechId}
+                      data-dead={!m.alive}
+                      onClick={() => inspectMech(m.id)}
+                      title={`${m.name} — core ${core.hp}/${core.maxHp}, heat ${Math.round(m.heat)}`}
+                    >
+                      <span className="hud2__dot" style={{ background: teamColor(m.team) }} />
+                      <span className="hud2__unitname">
+                        {m.name}
+                        {localMechIds.includes(m.id) ? ' *' : ''}
                       </span>
-                    )}
-                  </span>
-                  <span className="btn__key">{i + 1}</span>
+                      <span className="hud2__unitbar">
+                        <i style={{ width: `${pct}%`, background: 'var(--amber-hi)' }} />
+                      </span>
+                      <span className="hud2__unithp">{m.alive ? core.hp : '—'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* ---- Pinned contact (only when it is not the active mech) ----- */}
+          {inspected && inspected.id !== active.id && (
+            <div className="hud2__panel">
+              <div className="hud2__inner">
+                <span className="hud2__label">Contact</span>
+                <span className="hud2__value hud2__value--dim">{inspected.name}</span>
+                <div className="hud2__rows">
+                  <div className="hud2__row">
+                    <span>Frame</span>
+                    <span>
+                      {inspected.alive ? inspectedChassis?.className ?? 'Mech' : 'Destroyed'}
+                    </span>
+                  </div>
+                  <div className="hud2__row">
+                    <span>Heat</span>
+                    <span>{Math.round(inspected.heat)}</span>
+                  </div>
+                  {inspected.loadout.hardpoints.map((wid, i) => {
+                    const w = wid && content ? content.weapons[wid] : null;
+                    if (!w) return null;
+                    const ammo = inspected.ammo[i];
+                    return (
+                      <div key={i} className="hud2__row">
+                        <span>{w.name}</span>
+                        <span>{ammo === -1 ? '∞' : ammo}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <button type="button" className="linkbtn u-tiny" onClick={() => inspectMech(null)}>
+                  Close
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="aimreadout">
-            <div className="readout">
-              <span className="readout__k">Angle</span>
-              <span className="readout__v u-mono">{Math.round(aim.angleDeg)}°</span>
-            </div>
-            <div className="readout">
-              <span className="readout__k">Power</span>
-              <span className="readout__v u-mono">{Math.round(aim.power)}%</span>
-            </div>
-          </div>
-
-          {lastShot && (
-            <div className="lastshot" title="Your previous shot — the faint arc on the battlefield">
-              <span className="lastshot__k u-stencil">Last shot</span>
-              <span className="lastshot__v u-mono">
-                {Math.round(lastShot.angleDeg)}° · {Math.round(lastShot.power)}%
-              </span>
+              </div>
             </div>
           )}
 
-          {aim.moves.length > 0 && (
-            <p className="u-tiny u-dim" style={{ margin: 0 }}>
-              Move queued — destination ghost on the field
-              {aim.jump ? ' · jump armed' : ''}
-            </p>
-          )}
+          {/* ---- WEAPON --------------------------------------------------- */}
+          <div className="hud2__panel">
+            <div className="hud2__inner">
+              <span className="hud2__label">Weapon</span>
+              <span className="hud2__value">{selectedWeapon?.name ?? 'None'}</span>
+              {selectedWeapon && (
+                <div className="hud2__rows">
+                  <div className="hud2__row">
+                    <span>Dmg</span>
+                    <span>{selectedWeapon.damage}</span>
+                  </div>
+                  <div className="hud2__row">
+                    <span>Heat</span>
+                    <span>{selectedWeapon.heat}</span>
+                  </div>
+                  <div className="hud2__row">
+                    <span>Ammo</span>
+                    <span>{selectedAmmo === -1 ? '∞' : selectedAmmo}</span>
+                  </div>
+                  <div className="hud2__row">
+                    <span>Cycle</span>
+                    <span>{selectedWeapon.cycleCost}</span>
+                  </div>
+                </div>
+              )}
 
-          <div className="row row--wrap" style={{ gap: 'var(--s2)' }}>
-            {/* Jump was bound to a key with no on-screen presence at all, and
-                `jumpMech` refuses outright when `jumpPower` is 0 — which is three
-                of the four chassis. Pressing it did nothing, visibly or
-                otherwise. Now it shows its state and says when the mech has no
-                jets. */}
-            <Button
-              size="sm"
-              variant={aim.jump ? 'primary' : 'ghost'}
-              onClick={() => setAim({ jump: !aim.jump })}
-              disabled={!canAct || !chassis?.jumpPower || active.sections.legs.destroyed}
-              hotkey={keyLabel(settings.binds.jump)}
-              title={
-                !chassis?.jumpPower
-                  ? `${chassis?.className ?? 'This chassis'} has no jump jets`
-                  : active.sections.legs.destroyed
-                    ? 'Jump jets are offline with destroyed legs'
-                    : `Jump jets — ${JUMP_COST} charge`
-              }
-            >
-              {aim.jump ? 'Jets armed' : 'Jump'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAim({ toggleDeploy: !aim.toggleDeploy })} disabled={!chassis?.canDeploy || !!active?.deployed}>
-              {active?.deployed ? 'Deployed' : aim.toggleDeploy ? 'Confirm deploy' : 'Deploy'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={passTurn} disabled={!canAct}>
-              Pass
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={fire}
-              disabled={!canFire}
-              hotkey={keyLabel(settings.binds.fire)}
-              title={
-                armsOffline
-                  ? 'Hardpoint offline — arms destroyed'
-                  : selectedAmmo === 0
-                    ? 'Out of ammo — switch hardpoint or pass'
-                    : undefined
-              }
-            >
-              Fire
-            </Button>
-          </div>
-
-          <div className="row row--between" style={{ marginTop: 'var(--s3)' }}>
-            <div className="row" style={{ gap: 6 }} title={`Wind ${fixed.toFloat(matchState.wind.strength).toFixed(1)}`}>
-              <span className="u-tiny u-dim">Wind</span>
-              <span className="u-mono">
-                {matchState.wind.direction === 1 ? '→' : '←'} {fixed.toFloat(matchState.wind.strength).toFixed(1)}
-              </span>
-            </div>
-            <div className="row" style={{ gap: 6 }}>
-              <span className="u-tiny u-dim">Gravity</span>
-              <span className="u-mono">{fixed.toFloat(matchState.gravity).toFixed(3)}</span>
+              <div className="hud2__weapons" role="listbox" aria-label="Hardpoints">
+                {active.loadout.hardpoints.map((weaponId, i) => {
+                  const weapon = weaponId && content ? content.weapons[weaponId] : null;
+                  const ammo = active.ammo[i];
+                  const dry = !!weapon && ammo === 0;
+                  const offline = active.sections.arms.destroyed;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      role="option"
+                      aria-selected={aim.hardpointIndex === i}
+                      className="hud2__weapon"
+                      data-active={aim.hardpointIndex === i}
+                      disabled={!weapon || dry || offline || !canAct}
+                      onClick={() => selectHardpoint(i)}
+                    >
+                      <span>{i + 1}</span>
+                      <span className="hud2__weaponname">{weapon?.name ?? 'Empty'}</span>
+                      <span className="hud2__weaponmeta">
+                        {weapon ? `${weapon.heat}° · ${ammo < 0 ? '∞' : ammo}` : '—'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          <Button size="sm" variant="ghost" block onClick={skipAnimation} disabled={!animating}>
-            Skip animation ({settings.animationSpeed}×)
-          </Button>
-          <Button size="sm" variant="ghost" block onClick={() => setPaused(true)}>
-            Pause
-          </Button>
+          {/* ---- FIRE ------------------------------------------------------ */}
+          <div className="hud2__panel">
+            <div className="hud2__inner">
+              <span className="hud2__label">Fire</span>
+              <button
+                type="button"
+                className="hud2__fire"
+                onClick={fire}
+                disabled={!canFire}
+                title={
+                  armsOffline
+                    ? 'Hardpoint offline — arms destroyed'
+                    : selectedAmmo === 0
+                      ? 'Out of ammo — switch hardpoint or pass'
+                      : `Fire (${keyLabel(settings.binds.fire)})`
+                }
+              >
+                {canFire ? 'Fire' : 'Held'}
+              </button>
+              <div className="hud2__acts">
+                <NFButton
+                  variant={aim.jump ? 'amber' : 'dark'}
+                  onClick={() => setAim({ jump: !aim.jump })}
+                  disabled={!canAct || !chassis?.jumpPower || active.sections.legs.destroyed}
+                  title={
+                    !chassis?.jumpPower
+                      ? `${chassis?.className ?? 'This chassis'} has no jump jets`
+                      : active.sections.legs.destroyed
+                        ? 'Jump jets are offline with destroyed legs'
+                        : `Jump jets — ${JUMP_COST} charge`
+                  }
+                >
+                  {aim.jump ? 'Armed' : 'Jump'}
+                </NFButton>
+                <NFButton
+                  variant="dark"
+                  onClick={() => setAim({ toggleDeploy: !aim.toggleDeploy })}
+                  disabled={!chassis?.canDeploy || !!active?.deployed}
+                >
+                  {active?.deployed ? 'Set' : aim.toggleDeploy ? 'Confirm' : 'Deploy'}
+                </NFButton>
+                <NFButton variant="dark" onClick={passTurn} disabled={!canAct}>
+                  Pass
+                </NFButton>
+              </div>
+            </div>
+          </div>
+
+          {/* ---- DATA ------------------------------------------------------ */}
+          <div className="hud2__panel">
+            <div className="hud2__inner">
+              <span className="hud2__label">Data</span>
+              <div className="hud2__rows">
+                <div className="hud2__row hud2__row--amber">
+                  <span>Angle</span>
+                  <span>{Math.round(aim.angleDeg)}°</span>
+                </div>
+                <div className="hud2__row hud2__row--amber">
+                  <span>Power</span>
+                  <span>{Math.round(aim.power)}%</span>
+                </div>
+                <div className="hud2__row">
+                  <span>Wind</span>
+                  <span>
+                    {matchState.wind.direction === 1 ? '→' : '←'}{' '}
+                    {fixed.toFloat(matchState.wind.strength).toFixed(1)}
+                  </span>
+                </div>
+                <div className="hud2__row">
+                  <span>Gravity</span>
+                  <span>{fixed.toFloat(matchState.gravity).toFixed(3)}</span>
+                </div>
+                {lastShot && (
+                  <div className="hud2__row">
+                    <span>Last shot</span>
+                    <span>
+                      {Math.round(lastShot.angleDeg)}° · {Math.round(lastShot.power)}%
+                    </span>
+                  </div>
+                )}
+                {aim.moves.length > 0 && (
+                  <div className="hud2__row">
+                    <span>Move</span>
+                    <span>Queued{aim.jump ? ' · jets' : ''}</span>
+                  </div>
+                )}
+              </div>
+              <div className="hud2__acts">
+                <NFButton variant="dark" onClick={skipAnimation} disabled={!animating}>
+                  Skip {settings.animationSpeed}×
+                </NFButton>
+                <NFButton variant="dark" onClick={() => setPaused(true)}>
+                  Pause
+                </NFButton>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

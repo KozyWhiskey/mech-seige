@@ -1,6 +1,6 @@
 /**
  * Legacy procedural Graphics silhouettes (flat-tone fallback).
- * Match play and hangar now use `render/pixel/` (Oxblood Foundry).
+ * Match play and hangar now use `render/pixel/` (Neo Foundry).
  * Kept for reference / emergency fallback — prefer composeMechPixels.
  */
 

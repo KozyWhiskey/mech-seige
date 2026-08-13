@@ -1,16 +1,19 @@
 /**
- * Per-weapon-family visual effects.
+ * Per-weapon-family visual effects — Neo Foundry (docs/ART-DIRECTION.md §5).
  *
  * GDD §4.7: "every weapon needs a distinct silhouette in flight — arc shape, trail color,
  * and impact sound must identify the weapon before it lands." This file is the trail/impact
  * half of that contract (sound is `audio.ts`). Everything here draws through the shared
  * `ParticlePool` — no per-effect texture, no per-frame allocation.
+ *
+ * Policy: powder/ember industrial impacts; short hard trails; less soft radial bloom.
+ * Additive cores stay stubby; smoke is grey ash, not candy puff soup.
  */
 
 import { Container, Graphics } from 'pixi.js';
 
 import type { WeaponFamily } from './sim-contract';
-import { FAMILY_COLORS, UI, debrisColor } from './palette';
+import { FAMILY_COLORS, UI, WORLD, debrisColor } from './palette';
 import type { ParticlePool } from './particles';
 
 /** Short-lived Graphics used for rings/beams/flashes — a tiny pool since there are few at once. */
@@ -42,6 +45,10 @@ interface BeamFx {
 const RING_POOL = 16;
 const BEAM_POOL = 8;
 
+/** Powder ash / soot smoke tint for industrial puffs. */
+const ASH_SMOKE = 0x9a9488;
+const SOOT_SMOKE = 0x6e6a64;
+
 export class VfxDirector {
   readonly container = new Container();
 
@@ -56,13 +63,13 @@ export class VfxDirector {
       const g = new Graphics();
       g.visible = false;
       this.container.addChild(g);
-      this.rings.push({ g, active: false, t: 0, duration: 0.4, radius0: 4, radius1: 60, color: 0xffffff, width: 4, alpha0: 0.8 });
+      this.rings.push({ g, active: false, t: 0, duration: 0.28, radius0: 4, radius1: 40, color: 0xffffff, width: 2.5, alpha0: 0.65 });
     }
     for (let i = 0; i < BEAM_POOL; i++) {
       const g = new Graphics();
       g.visible = false;
       this.container.addChild(g);
-      this.beams.push({ g, active: false, t: 0, duration: 0.18, x0: 0, y0: 0, x1: 0, y1: 0, color: 0xffffff, width: 3 });
+      this.beams.push({ g, active: false, t: 0, duration: 0.14, x0: 0, y0: 0, x1: 0, y1: 0, color: 0xffffff, width: 2.5 });
     }
   }
 
@@ -72,44 +79,61 @@ export class VfxDirector {
 
   weaponLaunch(family: WeaponFamily, x: number, y: number, angleRad: number): void {
     const c = FAMILY_COLORS[family] ?? FAMILY_COLORS.ballistic;
-    this.particles.burst(x, y, family === 'energy' ? 5 : 9, {
+    // Stubby powder / diode flash — no soft expanding orb.
+    this.particles.burst(x, y, family === 'energy' ? 4 : 7, {
       color: c.flash,
-      speed: 60,
-      spread: 0.9,
-      life: 0.18,
-      size: family === 'energy' ? 5 : 7,
-      sizeEnd: 0,
+      speed: 70,
+      spread: 0.75,
+      life: 0.12,
+      size: family === 'energy' ? 3 : 4,
+      sizeEnd: 0.5,
       gravity: 0,
-      drag: 3,
-      additive: true,
+      drag: 4,
+      additive: family === 'energy',
+      stretch: family !== 'energy',
     });
     if (family === 'missile' || family === 'ballistic') {
       const dx = Math.cos(angleRad);
       const dy = -Math.sin(angleRad);
+      // Compact ash puff at muzzle — size barely grows (anti-bloom).
       this.particles.spawn({
         x: x - dx * 6,
         y: y - dy * 6,
-        vx: -dx * 40,
-        vy: -dy * 40 + 10,
-        life: 0.5,
-        gravity: -12,
-        drag: 1.2,
-        size: 10,
-        sizeEnd: 26,
-        alpha: 0.35,
+        vx: -dx * 36,
+        vy: -dy * 36 + 8,
+        life: 0.32,
+        gravity: -8,
+        drag: 1.6,
+        size: 5,
+        sizeEnd: 9,
+        alpha: 0.32,
         alphaEnd: 0,
         color: c.trail,
+      });
+      // Powder Ash grit flecks.
+      this.particles.burst(x - dx * 4, y - dy * 4, 4, {
+        color: WORLD.powderAsh,
+        speed: 40,
+        spread: 0.9,
+        life: 0.28,
+        size: 2,
+        sizeEnd: 1,
+        alpha: 0.5,
+        alphaEnd: 0,
+        gravity: 80,
+        drag: 1.2,
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // In-flight trail — call at most a handful of times per second per projectile.
+  // In-flight trail — short hard motes; call sparingly per projectile.
   // -------------------------------------------------------------------------
 
   projectileTrail(id: number, family: WeaponFamily, x: number, y: number, dt: number): void {
     const acc = (this.trailAccumulators.get(id) ?? 0) + dt;
-    const interval = family === 'energy' ? 0.02 : family === 'missile' ? 0.03 : 0.045;
+    // Longer intervals → shorter visible trails (Neo Foundry: hard, not soft ribbons).
+    const interval = family === 'energy' ? 0.028 : family === 'missile' ? 0.04 : 0.055;
     if (acc < interval) {
       this.trailAccumulators.set(id, acc);
       return;
@@ -119,30 +143,31 @@ export class VfxDirector {
     const c = FAMILY_COLORS[family] ?? FAMILY_COLORS.ballistic;
     switch (family) {
       case 'energy':
+        // Normal blend — additive soft-dot motes read as neon ribbons (AD §5).
         this.particles.spawn({
           x,
           y,
-          life: 0.16,
-          size: 5,
-          sizeEnd: 1,
-          alpha: 0.9,
+          life: 0.1,
+          size: 3.5,
+          sizeEnd: 0.5,
+          alpha: 0.85,
           alphaEnd: 0,
           color: c.core,
-          additive: true,
+          additive: false,
         });
         break;
       case 'missile':
         this.particles.spawn({
           x,
           y,
-          vx: (Math.random() - 0.5) * 8,
-          vy: (Math.random() - 0.5) * 8 + 6,
-          life: 0.55,
-          gravity: -6,
-          drag: 1.4,
-          size: 6,
-          sizeEnd: 16,
-          alpha: 0.4,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6 + 4,
+          life: 0.32,
+          gravity: -4,
+          drag: 1.8,
+          size: 3.5,
+          sizeEnd: 7,
+          alpha: 0.32,
           alphaEnd: 0,
           color: c.trail,
         });
@@ -152,10 +177,10 @@ export class VfxDirector {
         this.particles.spawn({
           x,
           y,
-          life: 0.3,
-          size: 3,
-          sizeEnd: 0.5,
-          alpha: 0.55,
+          life: 0.16,
+          size: 2,
+          sizeEnd: 0.4,
+          alpha: 0.5,
           alphaEnd: 0,
           color: c.trail,
         });
@@ -168,186 +193,208 @@ export class VfxDirector {
   }
 
   // -------------------------------------------------------------------------
-  // Impact
+  // Impact — powder / ember industrial; reduce soft radial bloom
   // -------------------------------------------------------------------------
 
   detonation(family: WeaponFamily, x: number, y: number, radius: number): void {
     const c = FAMILY_COLORS[family] ?? FAMILY_COLORS.ballistic;
     const r = Math.max(10, radius);
 
-    // Shared: a bright core flash on every family.
+    // Hard core flash — stubby, barely expands (anti soft-radial bloom).
     this.particles.spawn({
       x,
       y,
-      life: 0.14,
-      size: r * 0.9,
-      sizeEnd: r * 1.6,
-      alpha: 0.85,
+      life: 0.09,
+      size: r * 0.45,
+      sizeEnd: r * 0.7,
+      alpha: 0.75,
       alphaEnd: 0,
       color: c.flash,
-      additive: true,
+      additive: family === 'energy',
     });
 
-    this.spawnRing(x, y, r * 0.4, r * 1.4, c.core, Math.max(2, r * 0.08), 0.7, family === 'energy' ? 0.3 : 0.42);
+    // Thin hard shock ring — shorter travel, lower alpha.
+    this.spawnRing(x, y, r * 0.35, r * 1.05, c.core, Math.max(1.5, r * 0.05), 0.55, family === 'energy' ? 0.22 : 0.28);
 
     switch (family) {
       case 'ballistic':
-        this.particles.burst(x, y, 16, {
+        // Stubby sparks (stretch), not soft orbs.
+        this.particles.burst(x, y, 12, {
           color: c.core,
-          speed: r * 4.2,
-          life: 0.4,
-          size: 4,
-          sizeEnd: 0.5,
-          gravity: 340,
-          drag: 1.8,
+          speed: r * 4.5,
+          life: 0.28,
+          size: 2.5,
+          sizeEnd: 0.4,
+          gravity: 380,
+          drag: 2.2,
           stretch: true,
-          additive: true,
         });
-        this.particles.burst(x, y, 10, {
-          color: 0x9a9488,
-          speed: r * 1.4,
-          life: 1.2,
-          size: r * 0.5,
-          sizeEnd: r * 1.6,
-          alpha: 0.4,
+        // Powder Ash burst — industrial grit, size shrinks not blooms.
+        this.particles.burst(x, y, 14, {
+          color: WORLD.powderAsh,
+          speed: r * 2.2,
+          life: 0.55,
+          size: 2.5,
+          sizeEnd: 1,
+          alpha: 0.55,
           alphaEnd: 0,
-          gravity: -18,
+          gravity: 260,
           drag: 1.1,
+        });
+        // Compact ash smoke (minimal growth).
+        this.particles.burst(x, y, 6, {
+          color: ASH_SMOKE,
+          speed: r * 1.0,
+          life: 0.7,
+          size: r * 0.28,
+          sizeEnd: r * 0.55,
+          alpha: 0.28,
+          alphaEnd: 0,
+          gravity: -12,
+          drag: 1.3,
         });
         break;
       case 'energy':
-        this.particles.burst(x, y, 10, {
+        this.particles.burst(x, y, 8, {
           color: c.core,
-          speed: r * 2.4,
-          life: 0.3,
-          size: 5,
+          speed: r * 2.6,
+          life: 0.18,
+          size: 3,
           sizeEnd: 0,
           gravity: 0,
-          drag: 2.2,
+          drag: 3,
           additive: true,
+          stretch: true,
         });
-        this.spawnRing(x, y, r * 0.2, r * 2.0, c.trail, Math.max(2, r * 0.05), 0.5, 0.5);
+        this.spawnRing(x, y, r * 0.25, r * 1.4, c.trail, Math.max(1.5, r * 0.04), 0.4, 0.32);
         break;
       case 'missile':
-        this.particles.burst(x, y, 20, {
-          color: c.core,
-          speed: r * 3.6,
-          life: 0.45,
-          size: 4,
-          sizeEnd: 0.5,
-          gravity: 300,
-          drag: 1.6,
-          stretch: true,
-          additive: true,
-        });
         this.particles.burst(x, y, 14, {
-          color: 0x8f8b84,
-          speed: r * 1.8,
-          life: 1.4,
-          size: r * 0.6,
-          sizeEnd: r * 2.0,
-          alpha: 0.42,
+          color: c.core,
+          speed: r * 3.8,
+          life: 0.32,
+          size: 2.5,
+          sizeEnd: 0.4,
+          gravity: 340,
+          drag: 1.9,
+          stretch: true,
+        });
+        this.particles.burst(x, y, 10, {
+          color: WORLD.powderAsh,
+          speed: r * 2.0,
+          life: 0.5,
+          size: 2.5,
+          sizeEnd: 1,
+          alpha: 0.5,
           alphaEnd: 0,
-          gravity: -20,
-          drag: 1.0,
+          gravity: 240,
+          drag: 1.15,
+        });
+        this.particles.burst(x, y, 8, {
+          color: SOOT_SMOKE,
+          speed: r * 1.3,
+          life: 0.85,
+          size: r * 0.3,
+          sizeEnd: r * 0.7,
+          alpha: 0.3,
+          alphaEnd: 0,
+          gravity: -14,
+          drag: 1.15,
         });
         break;
       case 'utility':
       default:
-        this.particles.burst(x, y, 8, {
+        this.particles.burst(x, y, 6, {
           color: c.core,
-          speed: r * 1.4,
-          life: 0.5,
-          size: 5,
-          sizeEnd: 0,
+          speed: r * 1.3,
+          life: 0.35,
+          size: 3,
+          sizeEnd: 0.5,
           gravity: 0,
-          drag: 1.6,
-          additive: true,
+          drag: 2,
         });
         break;
     }
   }
 
-  /** Debris from carved terrain, tinted by whichever material took the most damage. */
+  /** Debris from carved terrain — hard grit flecks + Powder Ash motes. */
   debris(x: number, y: number, material: number, count: number): void {
     const color = debrisColor(material);
-    // Hard grit flecks + short streaks — not soft expanding puff soup.
     this.particles.burst(x, y, count, {
       color,
-      speed: 150,
+      speed: 160,
       spread: Math.PI * 1.1,
-      life: 0.75,
-      size: 3,
-      sizeEnd: 1,
-      gravity: 480,
-      drag: 0.85,
+      life: 0.65,
+      size: 2.5,
+      sizeEnd: 0.8,
+      gravity: 520,
+      drag: 0.9,
       stretch: true,
     });
-    this.particles.burst(x, y, Math.max(3, Math.round(count * 0.45)), {
-      color: 0xd8d2c0, // Powder Ash motes
-      speed: 55,
-      life: 0.7,
+    this.particles.burst(x, y, Math.max(4, Math.round(count * 0.55)), {
+      color: WORLD.powderAsh,
+      speed: 60,
+      life: 0.55,
       size: 2,
       sizeEnd: 1,
       alpha: 0.55,
       alphaEnd: 0,
-      gravity: 220,
-      drag: 1.05,
+      gravity: 240,
+      drag: 1.1,
     });
   }
 
-  /** EMP burst: an expanding electric ring + fine sparks, no shrapnel. */
+  /** EMP burst: hard electric rings + fine sparks, no soft bloom soup. */
   empPulse(x: number, y: number, radius: number): void {
-    this.spawnRing(x, y, radius * 0.1, radius, UI.emp, 3, 0.85, 0.55);
-    this.spawnRing(x, y, radius * 0.3, radius * 1.15, UI.emp, 1.5, 0.5, 0.65);
-    this.particles.burst(x, y, 14, {
+    this.spawnRing(x, y, radius * 0.1, radius, UI.emp, 2.5, 0.75, 0.4);
+    this.spawnRing(x, y, radius * 0.3, radius * 1.1, UI.emp, 1.25, 0.4, 0.5);
+    this.particles.burst(x, y, 12, {
       color: UI.emp,
-      speed: radius * 1.2,
-      life: 0.5,
-      size: 3,
+      speed: radius * 1.3,
+      life: 0.35,
+      size: 2,
       sizeEnd: 0,
-      drag: 2.5,
+      drag: 3,
       additive: true,
+      stretch: true,
     });
   }
 
-  /** Repair Pod: rising green sparkle motes. */
+  /** Repair Pod: rising functional sparkle motes. */
   repairSparkle(x: number, y: number): void {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 8; i++) {
       this.particles.spawn({
-        x: x + (Math.random() - 0.5) * 30,
-        y: y + (Math.random() - 0.5) * 14,
-        vx: (Math.random() - 0.5) * 12,
-        vy: -30 - Math.random() * 30,
-        life: 0.9 + Math.random() * 0.4,
-        gravity: -6,
-        drag: 0.8,
-        size: 4,
+        x: x + (Math.random() - 0.5) * 28,
+        y: y + (Math.random() - 0.5) * 12,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -28 - Math.random() * 24,
+        life: 0.7 + Math.random() * 0.3,
+        gravity: -4,
+        drag: 0.9,
+        size: 2.5,
         sizeEnd: 0,
         color: UI.heal,
         additive: true,
       });
     }
-    this.spawnRing(x, y, 6, 34, UI.heal, 2, 0.6, 0.5);
+    this.spawnRing(x, y, 5, 28, UI.heal, 1.5, 0.5, 0.35);
   }
 
   /** Aegis Projector: a hardlight bubble snapping shut, then settling. */
   shieldBloom(x: number, y: number, radius: number): void {
-    // Two rings closing inward read as a field forming, rather than a blast
-    // expanding — the shape has to be legibly the opposite of a detonation.
-    this.spawnRing(x, y, radius * 1.25, radius * 0.55, UI.shield, 3, 0.75, 0.5);
-    this.spawnRing(x, y, radius * 0.9, radius * 0.7, UI.shield, 1.5, 0.45, 0.7);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
+    this.spawnRing(x, y, radius * 1.2, radius * 0.55, UI.shield, 2.5, 0.65, 0.4);
+    this.spawnRing(x, y, radius * 0.85, radius * 0.7, UI.shield, 1.25, 0.4, 0.55);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
       this.particles.spawn({
         x: x + Math.cos(a) * radius,
         y: y + Math.sin(a) * radius * 0.7,
-        vx: -Math.cos(a) * radius * 1.1,
-        vy: -Math.sin(a) * radius * 0.8,
-        life: 0.45,
+        vx: -Math.cos(a) * radius * 1.0,
+        vy: -Math.sin(a) * radius * 0.7,
+        life: 0.35,
         gravity: 0,
-        drag: 3,
-        size: 3,
+        drag: 3.5,
+        size: 2,
         sizeEnd: 0,
         color: UI.shield,
         additive: true,
@@ -355,22 +402,22 @@ export class VfxDirector {
     }
   }
 
-  /** Terraformer: a rising dust curtain along the top edge of the new wall. */
+  /** Terraformer: rising Powder Ash curtain along the new wall top. */
   terraformRise(x: number, y: number, w: number): void {
     for (let i = 0; i < 12; i++) {
       this.particles.spawn({
         x: x + Math.random() * w,
         y,
-        vx: (Math.random() - 0.5) * 16,
-        vy: -20 - Math.random() * 40,
-        life: 0.7,
-        gravity: 30,
-        drag: 0.6,
-        size: 6,
-        sizeEnd: 14,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -18 - Math.random() * 32,
+        life: 0.55,
+        gravity: 40,
+        drag: 0.7,
+        size: 3,
+        sizeEnd: 6,
         alpha: 0.4,
         alphaEnd: 0,
-        color: 0xb9ab8a,
+        color: WORLD.powderAsh,
       });
     }
   }
@@ -380,13 +427,13 @@ export class VfxDirector {
     const b = this.beams.find((r) => !r.active) ?? this.beams[0];
     b.active = true;
     b.t = 0;
-    b.duration = 0.16;
+    b.duration = 0.12;
     b.x0 = x0;
     b.y0 = y0;
     b.x1 = x1;
     b.y1 = y1;
     b.color = FAMILY_COLORS.energy.core;
-    b.width = 4;
+    b.width = 3;
     b.g.visible = true;
   }
 
@@ -438,15 +485,15 @@ export class VfxDirector {
         continue;
       }
       beam.g.clear();
-      const alpha = (1 - t) * 0.95;
+      const alpha = (1 - t) * 0.9;
       beam.g
         .moveTo(beam.x0, beam.y0)
         .lineTo(beam.x1, beam.y1)
-        .stroke({ color: 0xffffff, width: beam.width * 0.4, alpha });
+        .stroke({ color: 0xffffff, width: beam.width * 0.35, alpha });
       beam.g
         .moveTo(beam.x0, beam.y0)
         .lineTo(beam.x1, beam.y1)
-        .stroke({ color: beam.color, width: beam.width, alpha: alpha * 0.6 });
+        .stroke({ color: beam.color, width: beam.width, alpha: alpha * 0.55 });
     }
   }
 
