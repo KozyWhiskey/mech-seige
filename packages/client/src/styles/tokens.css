@@ -114,7 +114,12 @@
   --f-poster: 'Anton', 'Haettenschweiler', 'Arial Narrow', system-ui, sans-serif;
   --f-display: 'Saira Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif;
   --f-body: 'Barlow Condensed', 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-data: 'Azeret Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* `@fontsource-variable` registers the family as "<Name> Variable", not the
+     bare name — asking for 'Azeret Mono' alone silently fell through to
+     Consolas for every number in the game. Keep the bare name after it so a
+     future swap to the static package still resolves. */
+  --f-data: 'Azeret Mono Variable', 'Azeret Mono', 'JetBrains Mono', ui-monospace, Consolas,
+    monospace;
 
   --t-xs: 0.6875rem; /* 11 */
   --t-sm: 0.8125rem; /* 13 */
