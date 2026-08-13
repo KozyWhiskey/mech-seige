@@ -8,3 +8,4 @@ data/*.db
 .vite/
 coverage/
 screenshots/
+tools/qa/out/
